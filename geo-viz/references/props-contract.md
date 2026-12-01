@@ -1,112 +1,59 @@
-# 地理场景输入约定
+# 输入约定
 
-同一套场景实现服务不同地区；替换坐标、数据、语言和样式，不把单个国家写死在逻辑中。
+同一套场景代码服务任何地区：换配置，不改逻辑。模板的输入就是 `scenes.config.json`（字段说明见模板 README）；新场景沿用以下约定。
 
 ## 坐标与单位
 
 | 项 | 约定 |
 | --- | --- |
-| 水平坐标 | WGS84；GeoJSON RFC 7946 使用 `[longitude, latitude]` |
-| bbox | `[west, south, east, north]`，坐标系必须明确 |
-| 高程 | 米；垂直基准记录在 manifest |
-| 分析长度 | 米；动画进度可归一化为 0–1 |
-| 时间 | Remotion 整数帧；HyperFrames seek 时间 |
+| 坐标 | WGS84，`[经度, 纬度]`（GeoJSON / MapLibre / Turf / d3-geo 一致；不要写成 `[纬度, 经度]`） |
+| 范围 | `bbox = [西, 南, 东, 北]` |
+| 高程 | 米；垂直基准和夸张倍数写进 manifest 与画面来源 |
+| 距离 | 分析用米/公里；动画进度归一化为 0–1 |
+| 时间 | Remotion 整数帧；HyperFrames seek 秒数 |
 
-## 共用输入
-
-```ts
-type GeoLocale = {
-  language: string; // BCP 47，例如 zh-CN、en、pt-BR
-  labelsFrom?: "data" | "props" | "none";
-};
-
-type GeoAssets = {
-  /** 浏览器可访问的静态资源 URL/服务路径；不是宿主机任意绝对路径 */
-  assetsBase: string;
-  attribution: string[];
-};
-
-type GeoCamera = {
-  center: [lng: number, lat: number];
-  zoomStart: number;
-  zoomEnd: number;
-  pitch?: number;
-  bearing?: number;
-  from?: [lng: number, lat: number];
-};
-
-type GeoExtent = {
-  bbox: [west: number, south: number, east: number, north: number];
-  /** 仅作为数据检索/缓存元数据，不可据此硬编码地理规则 */
-  regionCode?: string;
-};
-```
-
-## 场景输入示例
+## 场景配置的通用字段
 
 ```ts
-type MapRouteSceneProps = GeoExtent & GeoCamera & GeoAssets & {
-  locale: GeoLocale;
-  styleUrl?: string; // 本地或获准的 MapLibre style JSON
-  stylePreset?: "liberty" | "positron" | "bright" | "local";
-  route?: GeoJSON.FeatureCollection;
-  points?: GeoJSON.FeatureCollection;
-  borders?: GeoJSON.FeatureCollection;
-  drawProgress: number; // 0–1，由当前帧计算
-  headingUp?: boolean; // 默认北朝上
+type Place = { name: string; coord: [lng: number, lat: number]; note?: string };
+
+type SceneBase = {
+  title: string;
+  subtitle?: string;
+  attribution: string;      // 画面署名，与 manifest 一致
 };
 
-type TerrainProfileProps = GeoExtent & GeoAssets & {
-  demUrl: string; // 浏览器可访问的本地/自托管 DEM 资源
-  profileLine: GeoJSON.Feature;
-  exaggerateZ?: number;
-  cutProgress: number; // 0–1
-};
-
-type GlobeFlightProps = GeoCamera & GeoAssets & {
-  terrainSource: "none" | "local-dem" | "mapterhorn";
-  basemap: "none" | "openfreemap" | "local-vector";
-  surfaceTexture: "none" | "blue-marble" | "gibs-local" | "local-image";
-  route?: GeoJSON.Feature;
-  flyProgress: number; // 0–1
-};
-
-type FootprintMassingProps = GeoExtent & GeoCamera & GeoAssets & {
-  locale: GeoLocale;
-  footprints: GeoJSON.FeatureCollection;
-  growProgress: number; // 0–1
-};
-
-type TransitAtoBProps = GeoExtent & GeoCamera & GeoAssets & {
-  locale: GeoLocale;
-  route: GeoJSON.Feature; // 已验证并平滑的线
-  alongTrack: number; // 0–1 弧长进度
-  mode: "chase-3d" | "planar-nav";
-};
+type Format = { id: string; width: number; height: number };   // 横屏、竖屏各一项
 ```
 
-以上是场景输入约定示例，不表示技能包内已经包含这些 TSX 组件。实际实现必须使用浏览器可访问的资源路径；Node/宿主机文件路径需通过 Remotion `staticFile()`、静态目录或获准资源服务暴露后再传给浏览器。
+- 地名、标题写在配置里，用成片的语言写；`locale` 决定数字格式和镜头自带文字的语言（`src/lib/i18n.ts`）。新镜头自带的文字加进 `i18n.ts` 的每一套语言，不在场景里直接写。
+- 颜色一律取 `src/theme.ts` 的 `theme`（预设加覆盖后的整套配色，含 `bgGlow`、`halo`、`glint`、`accentTint` 等派生色），不写死色值；画在影像、航拍或渲染画面上的镜头，用 `<OnImagery>` 包住整个画面，文字改用 `theme.imagery`。有物理或标准含义的颜色（高程色标、强度等级色）可以固定。中文国名、地区名一律经 `scripts/lib/zh-names.mjs` 的 `zhName()`，不要直接读 Natural Earth 的 `NAME_ZH`（不合规，见 `cartography.md`）。
+- 资源路径一律指向作品内的本地文件（`public/geo/...`，浏览器端用 `staticFile()`）。配置里不放在线服务地址作为渲染时数据源；在线地址只出现在取数脚本里。
+- 镜头规划（底板尺寸、缩放、关键帧）由脚本根据配置计算并存为 `geo/plans/*.json`，场景只读取，不在场景里重复计算。
 
-## Manifest
+## manifest
 
-不要只用一个全局 `license` 字段覆盖所有混合数据。每个资产单独记录来源和许可，例如：
+每个资产单独记录，不用一个全局 `license` 覆盖混合数据：
 
 ```json
 {
   "assets": [
     {
       "id": "dem-main",
-      "source": "dataset/provider",
-      "versionOrDate": "YYYY-MM-DD or release",
-      "license": "license identifier and URL",
-      "attribution": "required credit",
+      "file": "geo/dem/tiles/",
+      "source": "数据集 / 服务地址",
+      "versionOrDate": "YYYY-MM-DD 或版本号",
+      "retrieved": "YYYY-MM-DD",
+      "license": "许可名称与链接",
+      "attribution": "画面署名",
       "crs": "EPSG:4326",
       "bbox": [0, 0, 1, 1],
-      "resolution": "source-reported resolution",
-      "verticalDatum": "when applicable"
+      "resolution": "来源标称分辨率 / 缩放级别",
+      "verticalDatum": "如适用",
+      "processing": "裁切、简化、平滑参数"
     }
   ]
 }
 ```
 
-不要将全球 DEM / OSM / PMTiles 仓库打进技能包或 npm 包。
+全球 DEM、OSM、瓦片仓库不放进技能包。

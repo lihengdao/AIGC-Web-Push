@@ -6,6 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$(cd "$SCRIPT_DIR/../../geo-viz" && pwd)"
 DST="${HYPERFRAMES_GEO_VIZ_DIR:-}"
 MODE="${1:---dry-run}"
+# Generated files inside the starter template never belong in a skill mirror.
+EXCLUDES=(--exclude node_modules/ --exclude out/ --exclude build/ --exclude public/geo/ --exclude public/vendor/ --exclude package-lock.json)
 
 if [[ -z "$DST" ]]; then
   echo "Set HYPERFRAMES_GEO_VIZ_DIR to the exact target geo-viz directory." >&2
@@ -22,7 +24,7 @@ fi
 case "$MODE" in
   --dry-run)
     echo "DRY RUN: source=$SRC target=$DST"
-    rsync -avn --delete --exclude 'sync-to-hyperframes.sh' "$SRC/" "$DST/"
+    rsync -avn --delete "${EXCLUDES[@]}" "$SRC/" "$DST/"
     ;;
   --apply)
     echo "WARNING: rsync --delete will remove files in the target that are not in source."
@@ -31,7 +33,7 @@ case "$MODE" in
     read -r -p "Type SYNC to continue: " answer
     [[ "$answer" == "SYNC" ]] || { echo "Cancelled."; exit 1; }
     mkdir -p "$DST"
-    rsync -a --delete --exclude 'sync-to-hyperframes.sh' "$SRC/" "$DST/"
+    rsync -a --delete "${EXCLUDES[@]}" "$SRC/" "$DST/"
     echo "Synced geo-viz to $DST"
     ;;
   *)

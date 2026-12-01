@@ -1,30 +1,38 @@
-# 预处理（GDAL / QGIS）
+# 数据预处理
 
-重的 GIS 处理放在 Remotion / 烘焙 / Three 之前做完，不要放进渲染循环。
+重处理放在渲染之前（取数脚本或命令行），不放进 Remotion / HyperFrames 的帧循环。
 
-| 工具 | 用途 |
+## 纯 Node 方案（无需安装 GDAL）
+
+| 任务 | 工具 |
 | --- | --- |
-| GDAL（`gdalwarp`、`gdal_translate`） | DEM 裁切、重采样、转格式 |
-| PROJ | 坐标系 |
-| QGIS | 检查与提取 |
-| osmium / osmconvert（可选） | 按 bbox 切 OSM PBF |
-| Tippecanoe（可选） | 矢量瓦片 |
-| 路线平滑 | 弧长重采样、倒角或等价平滑；记录参数到 manifest |
+| 面积、距离、简化、缓冲、裁切、沿线取点 | `@turf/turf`（`area`、`length`、`simplify`、`lineSliceAlong`；按范围框裁切大洲、国家这类大多边形用 `intersect`，`bboxClip` 会破坏它们的环） |
+| 大文件简化、格式转换、按属性筛选 | `npx mapshaper in.shp -filter 'CONTINENT=="Asia"' -simplify 10% -o format=geojson out.geojson` |
+| TopoJSON → GeoJSON | `topojson-client` 的 `feature()` |
+| 瓦片按范围下载 | 模板 `scripts/lib/plan.mjs` 的 `tilesForBBox` + 限并发下载 |
+| PMTiles 按范围导出 | `pmtiles extract <源> out.pmtiles --bbox=西,南,东,北 --maxzoom=N` |
 
-## DEM
+模板只用 `@turf/turf`、`shapefile`、`fflate`、`sharp`；`mapshaper`、`topojson-client`、`pmtiles` 要另行 `npx` 或安装。
 
-1. 先查缓存；没有再按本镜 `bbox` 取 Copernicus DEM（或备选 SRTM）。
-2. 用 `gdalwarp` 裁切、重采样。
-3. 导出 Three / 地形所需格式；垂直比例写入 `manifest`。
+## GDAL / QGIS（处理栅格 DEM、影像时）
 
-## 矢量
+```bash
+# 按范围裁切 DEM 并转为 WGS84
+gdalwarp -t_srs EPSG:4326 -te 西 南 东 北 -r bilinear in.tif dem_clip.tif
+# 降采样到目标分辨率（度）
+gdalwarp -tr 0.0005 0.0005 -r average dem_clip.tif dem_small.tif
+# Shapefile → GeoJSON（RFC 7946，坐标保留 6 位小数）
+ogr2ogr -f GeoJSON -lco RFC7946=YES -lco COORDINATE_PRECISION=6 out.geojson in.shp
+# OSM PBF 按范围裁切
+osmium extract -b 西,南,东,北 region.osm.pbf -o clip.osm.pbf
+```
 
-1. 按范围从 Natural Earth / geoBoundaries / Hydro* / Geofabrik / Overpass 取子集。
-2. 输出 WGS84 GeoJSON（或目标格式）。
-3. 需要时用 Turf 简化；路线还要做平滑。容差写入 `manifest`。
+## 路线
 
-## 禁止
+- OSRM 返回的折线先 `turf.simplify`（模板容差 0.0004°），再在场景中按弧长生长。
+- 跟随镜头需要更平滑的路径：按固定间距重采样后做 Chaikin 平滑，参数写进 manifest。
+- 不把不连续的路段拼成一条线。
 
-- 在 Remotion 或 HyperFrames 的逐帧循环里做重 GIS
-- 混合坐标系却不记录
-- 把未裁切的国家级 PBF 直接丢进作品仓库
+## 记录
+
+坐标系转换、简化容差、平滑参数、垂直夸张都写进 manifest 的 `processing`。不要把未裁切的国家级 PBF 或全球 DEM 放进作品仓库。
