@@ -76,7 +76,7 @@
 | 超采样 | 可选 `"recSupersample": 2` 或 `&ss=2`（内部 2×）。**默认不要开**：4K 画布易黑屏/超 GPU 限额；先保证 1080 真像素定幅清晰 |
 | 码率 | 1080p 建议 ≥ 12 Mbps |
 | 底图 | 卫星本身偏柔；矢量平面/楼块路网通常更锐 |
-| WebGL | Windows GPU Chrome；云 CPU 常无楼块（非 Key 问题） |
+| 显卡 | 有显卡的本机 Chrome；云电脑纯 CPU / WSL 常无楼块（非 Key 问题） |
 | 机器检查 | `prepare-public` 对偏小底片告警；`check` 对过小 `recWidth/Height` 报错 |
 
 ### 平缓度怎么衡量

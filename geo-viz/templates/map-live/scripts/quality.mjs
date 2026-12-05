@@ -197,7 +197,7 @@ export function assessQuality(brief, ctx = {}) {
     skinSeq,
     selfCheck: [
       "npm run check（本报告无 errors）",
-      `浏览器打开 ${`http://127.0.0.1:8765/?${clarity.recQuery}`}（Windows GPU Chrome）`,
+      `浏览器打开 ${`http://127.0.0.1:8765/?${clarity.recQuery}`}（有显卡的本机 Chrome）`,
       "逐一点 平面/卫星/卫星3D/楼块2.5D/街景感/路况，确认风格切换无闪黑",
       "重播全段：俯仰/转向无硬切，贴地段沿路线平缓",
       headingMode === "north" || headingMode === "auto"

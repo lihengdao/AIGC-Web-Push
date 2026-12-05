@@ -18,7 +18,7 @@ npm run doctor   # 可选：凭证/runtime/raw/wrap 管道体检
 npm run serve
 ```
 
-**请用 Windows 本机 GPU Chrome**（硬件 WebGL；WSL/云 CPU 常无俯仰楼块）。厂商锁定高德，见 `references/map-live.md`。
+**请用有显卡的本机 Chrome**（楼块三维靠显卡；云电脑纯 CPU / WSL 常无楼块）。厂商锁定高德，见 `references/map-live.md`。
 
 出片（防糊）：
 

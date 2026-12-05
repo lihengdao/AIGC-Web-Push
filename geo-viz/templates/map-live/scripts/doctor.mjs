@@ -71,7 +71,7 @@ console.log(fs.existsSync(outDir) ? "out/: 已有" : "out/: 缺失");
 console.log("--- hard limits (非代码缺陷) ---");
 console.log("- 楼块三维需 GPU；无显卡常掉平面（仍可出片）");
 console.log("- 高德无开发者全景街景 API；百度全景需单独开通权限");
-console.log("- 在线渲染须本机 GPU Chrome 终验；云 CPU/WSL 无头不可代替");
+console.log("- 在线渲染须有显卡的本机 Chrome 终验；云电脑纯 CPU / WSL 无头不可代替");
 
 if (check.status === 0) {
   console.log("doctor ok（参数与质量报告已通过；成片仍取决于底片与 wrap）");
