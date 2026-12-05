@@ -39,7 +39,7 @@ const run = (args) =>
 /**
  * Run a Remotion CLI command against the bundle, without blocking so several can run side by side. Without
  * REMOTION_GL, try GPU ANGLE first and fall back to software WebGL (swangle) when the machine has no usable
- * WebGL2 (servers, WSL, containers); remember the result.
+ * WebGL2; remember the result.
  */
 export const remotion = async (command, args) => {
   if (!explicitGl) await (glProbe ??= probeGl());

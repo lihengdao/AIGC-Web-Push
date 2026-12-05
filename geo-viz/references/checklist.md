@@ -47,8 +47,8 @@
 - [ ] `map-live`：`npm run check` 通过（含 **quality** 段：theme/smooth/clarity/self-check）；建议再跑 `npm run doctor`；`pace: fast` 仅预览且 `preview: true`。
 - [ ] 风格：`theme`/`mapStyle` 与片主题一致；点过平面/卫星/卫星3D/楼块/街景感（及需要的路况），切换无闪黑。
 - [ ] 平缓：交付 `smooth: cinematic`；`check` quality **无**「偏紧/偏赶/硬切」类 warning（或已按警告改过）；重播无俯仰/转向硬切；`headingMode` 全景段上北下南（除非故意 follow）。
-- [ ] 用 **有显卡的本机 Chrome** + check 打印的 `?clean=1&rec=…` 定幅；无 HUD；时长与 brief 相符。
-- [ ] 清晰：`raw/map-live.mp4` 分辨率 ≥ wrap；码率够；有显卡时俯仰/楼块在实机可见（勿用云电脑纯 CPU / WSL 当终验）。
+- [ ] 用**有显卡、能硬件加速**的桌面浏览器（推荐 Chrome）+ check 打印的 `?clean=1&rec=…` 定幅；无 HUD；时长与 brief 相符。
+- [ ] 清晰：`raw/map-live.mp4` 分辨率 ≥ wrap；码率够；有显卡时俯仰/楼块在实机可见（无加速环境勿作三维验收）。
 - [ ] `map-live-wrap`：`npm run check` 通过；`videoDurationSec` 与底片一致；字幕/标记未越界。
 - [ ] 终稿含旁白（除非用户静音）、字幕可读、配乐不压旁白；输出在 `out/<主题>.mp4`。
 - [ ] Key 仅在作品 `credentials.json`，未进技能仓库；厂商固定为高德，未引入其它图商 Key。

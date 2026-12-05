@@ -294,8 +294,8 @@ npm run render -- BlenderFlyover-Landscape
 
 ## 渲染环境
 
-- 有 GPU：默认 `--gl=angle`。没有可用的 WebGL2（服务器、WSL、容器）时，脚本自动改用软件渲染 `swangle`；也可以手动设 `REMOTION_GL=swangle`。
-- 浏览器用 Remotion 自己下载的 chrome-headless-shell。只能用本机浏览器时，`REMOTION_BROWSER_EXECUTABLE` 指向一个 chrome-headless-shell；指向完整版 Chrome 时，软件渲染下地图镜头会慢十几倍。
+- 有 GPU：默认 `--gl=angle`。没有可用的 WebGL2 时，脚本自动改用软件渲染 `swangle`；也可以手动设 `REMOTION_GL=swangle`。
+- 浏览器用 Remotion 自己下载的 chrome-headless-shell。若只能指定本机浏览器，指向 chrome-headless-shell；指向完整版 Chrome 时，软件渲染下地图镜头会慢十几倍。
 - 软件渲染下 MapLibre 场景（第 2、3、4a 档）很慢：`TerrainPlate` 首帧约 1 分钟；`CityMassing` 每帧都重绘建筑高度，`TerrainFlyover`、`Landmark`、`SpaceZoom` 每帧都移动相机（`Landmark` 每帧约 10 秒），`ChinaExtrude` 每帧都改柱高，一条 10 秒成片可能要数十分钟。先用 `npm run still` 定稿再全片渲染。SVG 场景（第 1 档）和 `SatelliteCompare` 很快。
 - `still` 和 `render` 同时开多个浏览器：`still` 把各张静帧分给各个浏览器；`render` 把每个视频切成若干段（每段至少 90 帧）分给各个浏览器渲染，最后无损拼接，再用 ffmpeg 混入 `film.json` 的音轨。浏览器个数默认取“核数 / 2”和“可用内存 / 2 GB”中较小的一个，`RENDER_WORKERS=3` 可改；每个浏览器只开一个标签页（同一浏览器的标签页共用一个 GPU 进程，多开不会更快）。
 - 软件渲染下一个浏览器就能占满 8 个左右的核：`RouteMap`、`CityMassing` 这类计算密集的镜头并行后约快两成；`SpaceZoom` 这类逐帧等瓦片加载的镜头约快 4 倍。有 GPU 的机器每个浏览器占用少，并行收益更大。

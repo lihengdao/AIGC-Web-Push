@@ -76,7 +76,7 @@
 | 超采样 | 可选 `"recSupersample": 2` 或 `&ss=2`（内部 2×）。**默认不要开**：4K 画布易黑屏/超 GPU 限额；先保证 1080 真像素定幅清晰 |
 | 码率 | 1080p 建议 ≥ 12 Mbps |
 | 底图 | 卫星本身偏柔；矢量平面/楼块路网通常更锐 |
-| 显卡 | 有显卡的本机 Chrome；云电脑纯 CPU / WSL 常无楼块（非 Key 问题） |
+| 显卡 | 有显卡、能硬件加速的桌面浏览器（推荐 Chrome）；无加速时常无楼块（非 Key 问题） |
 | 机器检查 | `prepare-public` 对偏小底片告警；`check` 对过小 `recWidth/Height` 报错 |
 
 ### 平缓度怎么衡量
@@ -98,7 +98,7 @@
 2. 打开 check 打印的 `clarity open http://127.0.0.1:8765/?…`  
 3. 逐一点 平面 / 卫星 / 卫星3D / 楼块2.5D / 街景感 / 路况；确认指北针（红 N）  
 4. 重播全段看平缓与朝向  
-5. 按定幅录屏 → wrap `check`（ffprobe 分辨率/时长）→ 成片
+5. 定幅出底片 → wrap `check`（ffprobe 分辨率/时长）→ 成片
 
 ## 流程
 
@@ -139,7 +139,7 @@ map-live-wrap → out/<主题>.mp4
 | Driving / Walking / Riding | ✓ | `travelMode` |
 | Web 服务地理编码 + 路径预取 | ✓ | prepare（Web 服务 Key；驾车 `stops`→waypoints） |
 | 指北针 HUD | ✓ | 预览用；`?clean=1` 隐藏 |
-| 纯净录屏出口 | ✓ | clean 时浮层「显示控件」，避免控件全藏无法退出 |
+| 纯净出片出口 | ✓ | clean 时浮层「显示控件」，避免控件全藏无法退出 |
 | 手动锁皮肤相机 | ✓ | 点皮肤后俯仰/缩放跟皮肤，不被漫游 tick 压回平面 |
 | PlaceSearch / Autocomplete | ✗ 不接 | 交互选点；用 brief 写死地址 |
 | Geocoder（浏览器） | ✗ 不接 | 已用 Web 服务预取 |
@@ -147,7 +147,7 @@ map-live-wrap → out/<主题>.mp4
 | DistrictLayer / 行政区面 | ✗ 不接 | 本地渲染更合适 |
 | IndoorMap 室内 | ✗ 不接 | 场景窄 |
 | Heatmap / MassMarks / Cluster | ✗ 不接 | 数据可视化 → 本地渲染 |
-| HawkEye / ToolBar / Scale / MapType | ✗ 不接 | 录屏杂质；`?clean=1` 也不要 |
+| HawkEye / ToolBar / Scale / MapType | ✗ 不接 | 出片杂质；`?clean=1` 也不要 |
 | InfoWindow / 右键菜单 | ✗ 不接 | 交互 |
 | Weather | ✗ 不接 | 可旁白说，不必上图 |
 | 全景 StreetView | ✗ 无此 API | 见上文厂商对比 |

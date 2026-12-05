@@ -25,10 +25,10 @@ version: 3.6.21
 
 1. `templates/map-live` → 作品 `map-live/`；配置 `brief.json` 与 `credentials.json`（Web 端 Key，勿提交）。常用 brief：`theme`/`mapStyle`、`headingMode`、`smooth`、`travelMode`、`traffic`、`stops`、`recWidth`/`recHeight`、`shots[].skin`。
 2. **质量优先（AI 默认）：** 交付 brief 写 `"smooth": "cinematic"`；**时长跟用户/`pace`/`durationSec`，不擅自拉长**。然后必须 `npm run check`：看 quality 的 **errors/warnings**——单镜过短、cinematic 总时长相对镜数偏赶、皮肤连跳等会警告或报错；有警告就调 weight、减镜或（仅当用户未锁死时长时）略增 `durationSec`，再 check 至无质量相关 warning 再继续。可选 `npm run doctor`。
-3. `npm run serve` → **有显卡的本机 Chrome** 打开 check 打印的 `?clean=1&rec=1`，输出到 `raw/map-live.mp4`。单源高德；皮肤含平面/卫星/卫星3D/楼块2.5D/街景感（非 App 全景）。驾车 `stops` 编入 prepare 途经点。
+3. `npm run serve` → 用**有显卡、能硬件加速**的桌面浏览器（推荐 Chrome）打开 check 打印的 `?clean=1&rec=1`，输出到 `raw/map-live.mp4`。单源高德；皮肤含平面/卫星/卫星3D/楼块2.5D/街景感（非 App 全景）。驾车 `stops` 编入 prepare 途经点。
 4. 按 `design-video.md` 准备 TTS/配乐；`templates/map-live-wrap` → `map-live-wrap/`，填 `wrap.json`（分辨率对齐，`videoDurationSec` 对 ffprobe）。
 5. wrap 内 `npm run check` → `npm run render` → `out/<主题>.mp4`。
-6. **硬限制（不是漏做）：** 高德无开发者全景 API；楼块三维需显卡；无显卡时常掉平面仍可出片；云电脑纯 CPU / WSL 无头不可作终验。
+6. **硬限制（不是漏做）：** 高德无开发者全景 API；楼块三维需显卡硬件加速；无显卡时常掉平面仍可出片，勿把无加速环境当三维验收。
 
 ## 本地渲染：一句话 → 成片
 

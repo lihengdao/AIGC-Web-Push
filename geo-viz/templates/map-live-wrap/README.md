@@ -31,4 +31,4 @@ cp out/wrap.mp4 ../out/<主题>.mp4
 
 ## 中文字体
 
-Linux/WSL 渲染前请安装 `fonts-noto-cjk`（或文泉驿），否则片头/字幕会变成方框。
+缺中文字体的环境请先装 `fonts-noto-cjk`（或文泉驿等），否则片头/字幕会变成方框。

@@ -137,7 +137,7 @@ Remotion 官方 Cesium 技法（`CesiumFlythrough`）用 MapTiler 地形影像�
 
 ```bash
 npx remotion render <入口> <合成ID> out/x.mp4 --gl=angle      # 有 GPU
-npx remotion render <入口> <合成ID> out/x.mp4 --gl=swangle    # 没有可用 WebGL2：服务器、WSL、容器
+npx remotion render <入口> <合成ID> out/x.mp4 --gl=swangle    # 没有可用 WebGL2
 ```
 
 报错 `WebGL2 is required` 就是没有可用 GPU，改用 `swangle`（模板脚本自动切换）。地图场景保持 `--concurrency=1`。WebGL 场景在软件渲染下很慢（倾斜城市 1080p 每帧可达 10 秒），交付机最好有 GPU。

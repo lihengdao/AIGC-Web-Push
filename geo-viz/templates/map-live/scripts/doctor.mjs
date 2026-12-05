@@ -63,15 +63,15 @@ const wrapDir = path.join(workRoot, "map-live-wrap");
 const outDir = path.join(workRoot, "out");
 
 console.log("--- pipeline ---");
-console.log(fs.existsSync(raw) ? "raw/map-live.mp4: 已有" : "raw/map-live.mp4: 缺失（需本机 Chrome 定幅出片）");
+console.log(fs.existsSync(raw) ? "raw/map-live.mp4: 已有" : "raw/map-live.mp4: 缺失（需定幅出片）");
 console.log(fs.existsSync(audio) ? `audio/: ${fs.readdirSync(audio).join(", ") || "空"}` : "audio/: 缺失");
 console.log(fs.existsSync(wrapDir) ? "map-live-wrap/: 已有" : "map-live-wrap/: 缺失（从 templates 拷贝）");
 console.log(fs.existsSync(outDir) ? "out/: 已有" : "out/: 缺失");
 
 console.log("--- hard limits (非代码缺陷) ---");
-console.log("- 楼块三维需 GPU；无显卡常掉平面（仍可出片）");
+console.log("- 楼块三维需显卡硬件加速；无加速常掉平面（仍可出片）");
 console.log("- 高德无开发者全景街景 API；百度全景需单独开通权限");
-console.log("- 在线渲染须有显卡的本机 Chrome 终验；云电脑纯 CPU / WSL 无头不可代替");
+console.log("- 三维验收须在有硬件加速的桌面浏览器；无加速环境勿当三维验收");
 
 if (check.status === 0) {
   console.log("doctor ok（参数与质量报告已通过；成片仍取决于底片与 wrap）");
