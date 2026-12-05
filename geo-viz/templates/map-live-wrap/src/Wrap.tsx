@@ -17,7 +17,7 @@ const cardStyle: React.CSSProperties = {
   alignItems: "center",
   background: "linear-gradient(160deg, #0b1220 0%, #15233a 100%)",
   color: "#fff",
-  // Linux/WSL 无雅黑时用 Noto CJK，避免片头字幕豆腐块
+  // 缺系统中文字体时用 Noto CJK，避免片头字幕豆腐块
   fontFamily:
     '"Noto Sans CJK SC", "WenQuanYi Micro Hei", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif',
 };
