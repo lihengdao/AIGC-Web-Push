@@ -1,36 +1,35 @@
-# 地图直播渲
+# 在线渲染
 
-用**高德 Web 端**（锁定单源）按 brief 自动漫游，先产出素片，再用 Remotion 叠加旁白、字幕、标记与配乐。实现见 `templates/map-live/`、`templates/map-live-wrap/`。
+真地图沿路线往前走：快，要地图 Key；有显卡三维更好，没显卡也能出但三维差。实现见 `templates/map-live/`、`templates/map-live-wrap/`（高德 Web 端，锁定单源）。
 
 ## 与主技能的关系
 
 `aigc-web-push` 本身通用：文章、贴图、产品动效、口播、自由视觉成片都不依赖本路径。  
-**仅当主叙事需要真地图跟车 / 导航感 / 城区楼块**时启用本路径；旁白顺带提地名、概念示意、普通 KPI → 不启用地图直播渲。
+**仅当主叙事需要真地图沿路线 / 城区楼块**时启用；旁白顺带提地名、概念示意、普通 KPI → 不启用在线渲染。
 
 ## 为何只定高德（不通用多厂商）
 
-为降低配置与踩坑面，直播渲**只接高德 JS API 2.0**。四家 Key 实测对比（同账号下复测）：
+为降低配置与踩坑面，在线渲染**只接高德 JS API 2.0**。四家 Key 实测对比（同账号下复测）：
 
 | 能力 | 高德 | 百度 | 腾讯 | 天地图 |
 | --- | --- | --- | --- | --- |
 | 浏览器底图 | ✓ | ✓ | ✓ | ✓ |
 | 驾车/路径（服务端） | ✓ 最稳 | ✓（服务端 AK） | 常撞日配额 | 非强项 |
 | 卫星 | ✓ | ✓ | ✓ | ✓ 影像瓦片 |
-| 楼块 2.5D / 俯仰跟车 | ✓ 最稳 | 一般 | 一般 | ✗ 无此楼块漫游 |
-| **真 360° 全景街景** | ✗ API 无 | △ 产品有，须**单独开通全景权限**；未开通会弹「申请全景地图服务使用权限」 | △ `getPano` 能吸附 svid，但 V2 街景查看器常空白，不适合素片 | ✗ 无街景 API |
+| 楼块 2.5D / 俯仰漫游 | ✓ 最稳 | 一般 | 一般 | ✗ 无此楼块漫游 |
+| **真 360° 全景街景** | ✗ API 无 | △ 产品有，须**单独开通全景权限**；未开通会弹「申请全景地图服务使用权限」 | △ `getPano` 能吸附 svid，但 V2 街景查看器常空白，不适合出片 | ✗ 无街景 API |
 
-结论：跟车导航素片 → **高德**；真全景 → 仅百度在文档上最完整，但通常要**单独开通全景高级服务**；腾讯街景接口半通、画面不可靠。暂不把多厂商/全景并进默认流水线，避免用户踩开通与配额坑。
+结论：真地图沿路线 → **高德**；真全景 → 仅百度在文档上最完整，但通常要**单独开通全景高级服务**；腾讯街景接口半通、画面不可靠。暂不把多厂商/全景并进默认流水线，避免用户踩开通与配额坑。
 
 ## 选用
 
-| | 本地精渲 | 地图直播渲 |
+| | 本地渲染 | 在线渲染 |
 | --- | --- | --- |
-| 画面 | 自绘地图与数据镜头 | 高德在线地图漫游 |
-| 特点 | 免 Key、多镜配方、终稿可控 | 真路网与跟车感、出片快；城区可带楼块 |
+| 特点 | 一般不用 Key，更好控；更慢；没显卡也能做、会更慢 | 快，真地图沿路线；要 Key；有显卡三维更好，没显卡三维差 |
 | Key | 通常不需要 | Web 端 Key + 安全密钥 |
 
-适合直播渲：真地图跟车或导航感、要较快出画面、需要城区楼块。  
-适合精渲：免 Key、多数据图层、复杂分镜一次渲成。  
+求快、要真地图沿路线 → 在线渲染。  
+免 Key、要可控 → 本地渲染。  
 非地理主叙事：不用本路径。
 
 ## 画面与底图
@@ -39,7 +38,7 @@
 | --- | --- |
 | `overview` | 平面全景 |
 | `approach` | 推进 |
-| `street3d` | 贴地跟车（街景感主段） |
+| `street3d` | 贴地沿路线（街景感主段） |
 | `wide` | 拉开 |
 
 | `shots[].skin` | 含义 |
@@ -61,7 +60,7 @@
 | `theme` / `mapStyle` | 矢量底图配色（跟片主题） | `theme`, `mapStyle` |
 | `shots[].skin` | 平面/卫星/楼块/街景感切换 | `shots` |
 | `travelMode` / `traffic` / `stops` | 出行、路况、途经标注 | 同名 |
-| `headingMode` | 北朝上 / 跟车 | `headingMode` |
+| `headingMode` | 北朝上 / 沿路线转向 | `headingMode` |
 | `smooth` | 镜头平缓：交付默认 `cinematic`；另有 `soft` / `normal` / `crisp` | `smooth.{edge,λ…}` |
 | `recWidth` / `recHeight` | 定幅录制像素（默认 1920×1080） | `clarity.*` |
 | `pace` / `durationSec` | 节奏与时长（影响每段秒数） | `durationSec` |
@@ -73,12 +72,12 @@
 | 项 | 合格标准 |
 | --- | --- |
 | 打开方式 | `?clean=1&rec=1`（或 `rec=宽x高`），定幅采集，勿录小窗再放大 |
-| 分辨率 | 素片 ≥ wrap 的 width×height（默认 1080p）；**画质发糊常不是 1080 不够，而是画布被 CSS 压小**（已用 transform 预览、内部真像素） |
+| 分辨率 | `raw/map-live.mp4` ≥ wrap 的 width×height（默认 1080p）；**画质发糊常不是 1080 不够，而是画布被 CSS 压小**（已用 transform 预览、内部真像素） |
 | 超采样 | 可选 `"recSupersample": 2` 或 `&ss=2`（内部 2×）。**默认不要开**：4K 画布易黑屏/超 GPU 限额；先保证 1080 真像素定幅清晰 |
 | 码率 | 1080p 建议 ≥ 12 Mbps |
 | 底图 | 卫星本身偏柔；矢量平面/楼块路网通常更锐 |
 | WebGL | Windows GPU Chrome；云 CPU 常无楼块（非 Key 问题） |
-| 机器检查 | `prepare-public` 对偏小素片告警；`check` 对过小 `recWidth/Height` 报错 |
+| 机器检查 | `prepare-public` 对偏小底片告警；`check` 对过小 `recWidth/Height` 报错 |
 
 ### 平缓度怎么衡量
 
@@ -91,9 +90,9 @@
 | `smooth=soft` | 讲解、长镜更稳 |
 | `smooth=crisp` | 预览快切；与 `pace:fast` 叠用易抖（check 警告） |
 | 实现要点 | 自管阻尼 + 立即设值；过整数 zoom 级减速；关掉滚轮/拖拽避免抢镜 |
-| 目视 | 重播全段：跟车不抖、北朝上段不乱转 |
+| 目视 | 重播全段：沿路线不抖、北朝上段不乱转 |
 
-### 自检步骤（每次出素片）
+### 自检步骤（每次出底片）
 
 1. `npm run check`（看 quality 段无 failed）→ 可选 `npm run doctor`（凭证/runtime/raw/wrap 管道）  
 2. 打开 check 打印的 `clarity open http://127.0.0.1:8765/?…`  
@@ -109,7 +108,7 @@ TTS / 配乐（design-video §5 / §7）→ audio/
 map-live-wrap → out/<主题>.mp4
 ```
 
-素片阶段不配音；旁白与字幕在 wrap 完成。
+底片阶段不配音；旁白与字幕在 wrap 完成。
 
 ## 配色、朝向与出行
 
@@ -117,7 +116,7 @@ map-live-wrap → out/<主题>.mp4
 | --- | --- |
 | `theme` | 底图配色主题，尽量与成片主题一致：`normal` / `fresh` / `whitesmoke` / `grey` / `dark` / `darkblue` / `blue` / `macaron` / `wine` |
 | `mapStyle` | 直接写高德样式 URL（优先于 `theme`），如 `amap://styles/darkblue` |
-| `headingMode` | 地图朝向：`north` 始终上北下南左西右东；`follow` 全程跟车转向；`auto`（默认）全景/拉开北朝上，仅 `street3d` 贴地段跟车 |
+| `headingMode` | 地图朝向：`north` 始终上北下南左西右东；`follow` 全程沿路线转向；`auto`（默认）全景/拉开北朝上，仅 `street3d` 贴地段沿路线转 |
 | `travelMode` | 路径：`driving`（默认）/ `walking` / `riding` |
 | `traffic` | `true` 时叠加实时路况层 |
 | `stops` | 途经标注：`[{ "name": "小吃店", "address": "…" }]` 或带 `lngLat` |
@@ -126,35 +125,35 @@ map-live-wrap → out/<主题>.mp4
 
 ## 高德 JS API 接驳对照（不是全部都接）
 
-直播渲只接**素片画面需要**的能力；交互控件、大数据图层、公交检索等不接，避免拖慢录屏与配额。
+在线渲染只接**出片画面需要**的能力；交互控件、大数据图层、公交检索等不接，避免拖慢出片与配额。
 
 | 类别 | 已接 | 说明 |
 | --- | --- | --- |
-| Map 3D / pitch / rotation | ✓ | 跟车镜头 |
+| Map 3D / pitch / rotation | ✓ | 沿路线镜头 |
 | mapStyle 主题色 | ✓ | `theme` / `mapStyle` |
 | TileLayer 矢量 | ✓ | `plane` |
 | Satellite + RoadNet | ✓ | `satellite` / `satellite3d` |
 | Buildings 楼块 | ✓ | `building3d` / `street` |
 | Traffic 路况 | ✓ | `traffic: true` 或页面「路况」 |
-| Polyline + Marker | ✓ | 路线、起终点、跟车点、`stops` |
+| Polyline + Marker | ✓ | 路线、起终点、移动点、`stops` |
 | Driving / Walking / Riding | ✓ | `travelMode` |
 | Web 服务地理编码 + 路径预取 | ✓ | prepare（Web 服务 Key；驾车 `stops`→waypoints） |
 | 指北针 HUD | ✓ | 预览用；`?clean=1` 隐藏 |
 | 纯净录屏出口 | ✓ | clean 时浮层「显示控件」，避免控件全藏无法退出 |
 | 手动锁皮肤相机 | ✓ | 点皮肤后俯仰/缩放跟皮肤，不被漫游 tick 压回平面 |
-| PlaceSearch / Autocomplete | ✗ 不接 | 交互选点；素片用 brief 写死地址 |
+| PlaceSearch / Autocomplete | ✗ 不接 | 交互选点；用 brief 写死地址 |
 | Geocoder（浏览器） | ✗ 不接 | 已用 Web 服务预取 |
-| Transfer / Truck / 公交站线 | ✗ 不接 | 叙事少见；要做则走精渲或另开 brief |
-| DistrictLayer / 行政区面 | ✗ 不接 | 精渲更合适 |
+| Transfer / Truck / 公交站线 | ✗ 不接 | 叙事少见；要做则走本地渲染或另开 brief |
+| DistrictLayer / 行政区面 | ✗ 不接 | 本地渲染更合适 |
 | IndoorMap 室内 | ✗ 不接 | 场景窄 |
-| Heatmap / MassMarks / Cluster | ✗ 不接 | 数据可视化 → 本地精渲 |
+| Heatmap / MassMarks / Cluster | ✗ 不接 | 数据可视化 → 本地渲染 |
 | HawkEye / ToolBar / Scale / MapType | ✗ 不接 | 录屏杂质；`?clean=1` 也不要 |
 | InfoWindow / 右键菜单 | ✗ 不接 | 交互 |
 | Weather | ✗ 不接 | 可旁白说，不必上图 |
 | 全景 StreetView | ✗ 无此 API | 见上文厂商对比 |
-| MoveAlong 轨迹动画 | 可选未接 | 现用 rAF 跟车已够稳 |
+| MoveAlong 轨迹动画 | 可选未接 | 现用 rAF 沿路线已够稳 |
 
-原则：**能写进 brief、自动漫游、干净素片的才接**；点选、搜索框、控件条一律不接。
+原则：**能写进 brief、自动漫游、干净出片的才接**；点选、搜索框、控件条一律不接。
 
 ## 凭证
 
@@ -173,8 +172,8 @@ map-live-wrap → out/<主题>.mp4
 ## 包装
 
 `wrap.json`：`video`、`videoDurationSec`、旁白/配乐路径、`captions`、`markers`、可选片头片尾。  
-`npm run check` → `npm run render` → 拷贝到 `out/<主题>.mp4`。字幕与标记相对素片时间轴。
+`npm run check` → `npm run render` → 拷贝到 `out/<主题>.mp4`。字幕与标记相对底片时间轴。
 
 ## 验收
 
-`map-live` 与 `map-live-wrap` 的 `npm run check` 通过；素片无 HUD、定幅清晰；终稿旁白/字幕/配乐符合 `design-video` 与 `checklist.md`「地图直播渲」。
+`map-live` 与 `map-live-wrap` 的 `npm run check` 通过；底片无 HUD、定幅清晰；终稿旁白/字幕/配乐符合 `design-video` 与 `checklist.md`「在线渲染」。

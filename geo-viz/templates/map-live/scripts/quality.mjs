@@ -166,7 +166,7 @@ export function assessQuality(brief, ctx = {}) {
   }
 
   if (smooth.name === "crisp" && (brief.pace === "fast" || (ctx.secPerKm != null && ctx.secPerKm <= 5))) {
-    warnings.push("smooth=crisp 且节奏很快，跟车易抖；讲解/交付建议 cinematic 或 soft");
+    warnings.push("smooth=crisp 且节奏很快，沿路线易抖；讲解/交付建议 cinematic 或 soft");
   }
   if (!brief.smooth || brief.smooth === "") {
     warnings.push("未写 smooth：交付请默认 cinematic（高质量）；预览可用 normal/crisp");
@@ -199,12 +199,12 @@ export function assessQuality(brief, ctx = {}) {
       "npm run check（本报告无 errors）",
       `浏览器打开 ${`http://127.0.0.1:8765/?${clarity.recQuery}`}（Windows GPU Chrome）`,
       "逐一点 平面/卫星/卫星3D/楼块2.5D/街景感/路况，确认风格切换无闪黑",
-      "重播全段：俯仰/转向无硬切，贴地段跟车平缓",
+      "重播全段：俯仰/转向无硬切，贴地段沿路线平缓",
       headingMode === "north" || headingMode === "auto"
         ? "全景段确认上北下南"
         : "follow 模式确认观众能辨方位",
-      `素片分辨率 ≥ ${clarity.width}×${clarity.height}，码率 ≥ ${clarity.minBitrateMbps} Mbps`,
-      "map-live-wrap width/height 与素片一致后再渲染",
+      `底片分辨率 ≥ ${clarity.width}×${clarity.height}，码率 ≥ ${clarity.minBitrateMbps} Mbps`,
+      "map-live-wrap width/height 与底片一致后再渲染",
     ],
   };
 

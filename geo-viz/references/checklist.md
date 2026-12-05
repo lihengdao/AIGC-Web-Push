@@ -1,6 +1,6 @@
 # 交付检查
 
-只检查本片用到的部分。地图直播渲只做文末专节；其余各节属本地精渲。
+只检查本片用到的部分。在线渲染只做文末专节；其余各节属本地渲染。
 
 ## 表达
 - [ ] 每个地理镜头写得出四句话（认出什么、什么关系、什么在变、结论）。
@@ -42,13 +42,13 @@
 - [ ] 卫星对比：各年份地物对齐，分界线两侧年份角标正确。
 - [ ] 画幅符合要求；署名完整且排版干净：成片片尾卡用 ≤ 4 行短分类来源（已去重合并），不与片名、副标题、字幕重叠；使用 DataV 等边界的地图镜头，画面上仍要保留「示意图，非标准地图」；单个镜头出片时来源行在画面上。
 
-## 地图直播渲
+## 在线渲染
 
 - [ ] `map-live`：`npm run check` 通过（含 **quality** 段：theme/smooth/clarity/self-check）；建议再跑 `npm run doctor`；`pace: fast` 仅预览且 `preview: true`。
 - [ ] 风格：`theme`/`mapStyle` 与片主题一致；点过平面/卫星/卫星3D/楼块/街景感（及需要的路况），切换无闪黑。
 - [ ] 平缓：交付 `smooth: cinematic`；`check` quality **无**「偏紧/偏赶/硬切」类 warning（或已按警告改过）；重播无俯仰/转向硬切；`headingMode` 全景段上北下南（除非故意 follow）。
-- [ ] 素片用 **Windows GPU Chrome** + check 打印的 `?clean=1&rec=…` 定幅；无 HUD；时长与 brief 相符。
-- [ ] 清晰：素片分辨率 ≥ wrap；码率够；俯仰/楼块在实机可见（勿用无 WebGL/云 CPU 当终验）。
-- [ ] `map-live-wrap`：`npm run check` 通过；`videoDurationSec` 与素片一致；字幕/标记未越界。
+- [ ] 用 **Windows GPU Chrome** + check 打印的 `?clean=1&rec=…` 定幅；无 HUD；时长与 brief 相符。
+- [ ] 清晰：`raw/map-live.mp4` 分辨率 ≥ wrap；码率够；有 GPU 时俯仰/楼块在实机可见（勿用无 WebGL/云 CPU 当终验）。
+- [ ] `map-live-wrap`：`npm run check` 通过；`videoDurationSec` 与底片一致；字幕/标记未越界。
 - [ ] 终稿含旁白（除非用户静音）、字幕可读、配乐不压旁白；输出在 `out/<主题>.mp4`。
 - [ ] Key 仅在作品 `credentials.json`，未进技能仓库；厂商固定为高德，未引入其它图商 Key。

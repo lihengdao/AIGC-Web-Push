@@ -353,7 +353,7 @@
 
     if (window.__MAP_LIVE_REC__) {
       tip.textContent =
-        "定幅录制 " +
+        "定幅出片 " +
         window.__MAP_LIVE_REC__.width +
         "×" +
         window.__MAP_LIVE_REC__.height +
@@ -560,12 +560,12 @@
       }
       if (skinLabel) skinLabel.textContent = meta.label;
       tip.textContent =
-        (use3D ? "3D 镜头" : "平面跟车") +
+        (use3D ? "3D 镜头" : "平面沿路线") +
         " · " +
         meta.label +
         (webglOk
           ? ""
-          : "（无 WebGL/软渲染常无楼块，云电脑 CPU 环境请改用本地精渲或平面）");
+          : "（无显卡时常无楼块，可改用本地渲染或平面）");
       document.querySelectorAll("[data-skin]").forEach(function (btn) {
         btn.classList.toggle("active", btn.getAttribute("data-skin") === skin);
       });
@@ -642,7 +642,7 @@
           applySkin(target.skin);
         }
 
-        // 朝向：默认遵守上北下南；仅 follow / auto 的贴地段才跟车转向
+        // 朝向：默认上北下南；仅 follow / auto 的贴地段才沿路线转
         const headingMode = String(cfg.headingMode || "auto").toLowerCase();
         const follow = target.follow;
         // 手动锁皮肤时用皮肤相机，否则 tick 会把刚抬起的俯仰 damp 回分镜值
@@ -661,7 +661,7 @@
           } else if (headingMode === "north") {
             rotDesired = 0;
           } else {
-            // auto：overview / wide 北朝上；street3d 跟车；approach 过渡少转
+            // auto：overview / wide 北朝上；street3d 沿路线；approach 过渡少转
             if (target.mode === "street3d") rotDesired = rotFollow;
             else if (target.mode === "approach" && follow > 0.85) rotDesired = rotFollow * 0.35;
             else rotDesired = 0;
@@ -684,7 +684,7 @@
             : sm.rotLambdaBase + follow * sm.rotLambdaFollow,
           dt
         );
-        // 中心也阻尼：跟车稳、少抖
+        // 中心也阻尼：沿路线稳、少抖
         if (camState.lng == null) {
           camState.lng = pos[0];
           camState.lat = pos[1];
@@ -901,7 +901,7 @@
     };
     function setCleanMode(on) {
       document.body.classList.toggle("clean", !!on);
-      const label = document.body.classList.contains("clean") ? "显示控件" : "纯净录屏";
+      const label = document.body.classList.contains("clean") ? "显示控件" : "纯净出片";
       const btn = document.getElementById("btnClean");
       if (btn) btn.textContent = label;
     }

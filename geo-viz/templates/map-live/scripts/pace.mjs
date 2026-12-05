@@ -32,7 +32,7 @@ export const THEME_MAP_STYLES = {
   wine: "amap://styles/wine",
 };
 
-/** north=上北下南；follow=跟车转向；auto=全景/拉开北朝上，贴地段才跟车 */
+/** north=上北下南；follow=沿路线转向；auto=全景/拉开北朝上，贴地段才转 */
 export const ALLOWED_HEADING_MODES = ["north", "follow", "auto"];
 
 /** 路径规划方式（对应 JS：Driving / Walking / Riding） */

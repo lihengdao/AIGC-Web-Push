@@ -2,9 +2,8 @@
 name: geo-viz
 description: >-
   整段地理片，或个别分镜需要地图+指标/区位/真线网时使用；概念示意、旁白顺带提地名、只要普通 KPI 图表不要加载。
-  出片二选一：本地精渲（Remotion 自绘）或地图直播渲（在线地图素片 + Remotion 包装）。
-  本地精渲含城市/线网/区位/大屏/地球/路线/数据图等，可导出 HyperFrames。
-version: 3.6.20
+  出片二选一：在线渲染或本地渲染。本地渲染含城市/线网/区位/大屏/地球/路线/数据图等，可导出 HyperFrames。
+version: 3.6.21
 ---
 
 # geo-viz · 地理与数据可视化成片
@@ -15,23 +14,23 @@ version: 3.6.20
 
 ## 出片方式
 
-| 方式 | 选用 | 模板 |
+| 方式 | 特点 | 模板 |
 | --- | --- | --- |
-| **本地精渲** | 免 Key、多镜配方、数据图层与终稿一次可控 | `templates/remotion-geo-starter/` |
-| **地图直播渲** | 真地图跟车、较快出画面、平台城市楼块，或指定在线地图 | `map-live/` + `map-live-wrap/` |
+| **在线渲染** | 快，真地图沿路线往前走；要地图 Key；有显卡三维更好，没显卡也能出但三维差 | `map-live/` + `map-live-wrap/` |
+| **本地渲染** | 一般不用 Key，更好控；更慢；没显卡也能做、会更慢 | `templates/remotion-geo-starter/` |
 
-细则见 `references/map-live.md`。两套工程分目录放置。
+求快、要真地图沿路线 → 在线渲染。免 Key、要可控 → 本地渲染。细则见 `references/map-live.md`。两套工程分目录放置。
 
-### 地图直播渲
+### 在线渲染
 
-1. `templates/map-live` → 作品 `map-live/`；配置 `brief.json` 与 `credentials.json`（勿提交 Key）。常用 brief：`theme`/`mapStyle`、`headingMode`、`smooth`、`travelMode`、`traffic`、`stops`、`recWidth`/`recHeight`、`shots[].skin`。
-2. **质量优先（AI 默认）：** 交付 brief 写 `"smooth": "cinematic"`；**时长跟用户/`pace`/`durationSec`，不擅自拉长**。然后必须 `npm run check`：看 quality 的 **errors/warnings**——单镜过短、cinematic 总时长相对镜数偏赶、皮肤连跳等会警告或报错；有警告就调 weight、减镜或（仅当用户未锁死时长时）略增 `durationSec`，再 check 至无质量相关 warning 再录。可选 `npm run doctor`。
-3. `npm run serve` → **Windows 本机 GPU Chrome** 打开 check 打印的 `?clean=1&rec=1` 录到 `raw/map-live.mp4`。单源高德；皮肤含平面/卫星/卫星3D/楼块2.5D/街景感（非 App 全景）。驾车 `stops` 编入 prepare 途经点。
+1. `templates/map-live` → 作品 `map-live/`；配置 `brief.json` 与 `credentials.json`（Web 端 Key，勿提交）。常用 brief：`theme`/`mapStyle`、`headingMode`、`smooth`、`travelMode`、`traffic`、`stops`、`recWidth`/`recHeight`、`shots[].skin`。
+2. **质量优先（AI 默认）：** 交付 brief 写 `"smooth": "cinematic"`；**时长跟用户/`pace`/`durationSec`，不擅自拉长**。然后必须 `npm run check`：看 quality 的 **errors/warnings**——单镜过短、cinematic 总时长相对镜数偏赶、皮肤连跳等会警告或报错；有警告就调 weight、减镜或（仅当用户未锁死时长时）略增 `durationSec`，再 check 至无质量相关 warning 再继续。可选 `npm run doctor`。
+3. `npm run serve` → **Windows 本机 GPU Chrome** 打开 check 打印的 `?clean=1&rec=1`，输出到 `raw/map-live.mp4`。单源高德；皮肤含平面/卫星/卫星3D/楼块2.5D/街景感（非 App 全景）。驾车 `stops` 编入 prepare 途经点。
 4. 按 `design-video.md` 准备 TTS/配乐；`templates/map-live-wrap` → `map-live-wrap/`，填 `wrap.json`（分辨率对齐，`videoDurationSec` 对 ffprobe）。
 5. wrap 内 `npm run check` → `npm run render` → `out/<主题>.mp4`。
-6. **硬限制（不是漏做）：** 高德无开发者全景 API；楼块需 WebGL/GPU；素片必须本机录屏，云 CPU/WSL 无头不可作终验。
+6. **硬限制（不是漏做）：** 高德无开发者全景 API；楼块三维需 GPU；无 GPU 时常掉平面仍可出片；云 CPU/WSL 无头不可作终验。
 
-## 本地精渲：一句话 → 成片
+## 本地渲染：一句话 → 成片
 
 1. 把 `templates/remotion-geo-starter/` 复制为作品目录下的 `remotion/`（`mkdir -p <作品目录> && cp -r <geo-viz 目录>/templates/remotion-geo-starter <作品目录>/remotion`），`npm install`，读它的 `README.md`。在 HyperFrames 工程里做片时，按 `references/hyperframes.md` 把引擎放到工作区外。
 2. 先把故事拆成几段：有 `design-video.md` 时按它的 §4.1 分镜；没有就自己分段。**先定本片主尺度与开场（见下表），再**按叙事任务表和配方表选镜头，写进 `film.json`（镜头顺序、转场、片头片尾卡）。每个镜头写 `task`（叙事任务）和 `beat`（这一镜讲哪一段，一句话，通常就是这一镜下面那段旁白的意思）。镜头组合要过计划规则（配方表下方），出静帧、渲染、导出前都会自动检查。
@@ -153,7 +152,7 @@ version: 3.6.20
 1. **从模板和成熟库开始。** 不从零写地图引擎、投影、大圆公式、DEM 解码或路径几何；用 MapLibre、d3-geo、Turf。
 2. **帧驱动。** 所有运动由 `useCurrentFrame()`（HyperFrames 用 seek）计算；不用墙钟、CSS transition、`requestAnimationFrame` 或地图库自带动画。
 3. **渲染前资源全部本地化。** 数据、瓦片、DEM、影像、字体、MapLibre worker 都在作品目录里；上游件经 `$HOME/.cache/geo-viz` 再拷入（`references/storage.md`）；逐帧渲染不访问网络。
-4. **本地精渲免 Key 是默认，不是无限量。** 只下载本镜范围；遵守各服务条款、限额和署名；不自动批量抓取公共服务；不要绕过本机缓存去源站重下。地图直播渲的 Key 用法见 `references/map-live.md`，不得把 Key 写进技能仓库。
+4. **本地渲染免 Key 是默认，不是无限量。** 只下载本镜范围；遵守各服务条款、限额和署名；不自动批量抓取公共服务；不要绕过本机缓存去源站重下。在线渲染的 Key 用法见 `references/map-live.md`，不得把 Key 写进技能仓库。
 5. **地图要讲对。** 比率用填色、总量用比例圆（面积 ∝ 数值）；全球比较用等积投影；有图例、单位、年份。
 6. **坐标系一致。** 高德/腾讯/谷歌中国的坐标是 GCJ-02，百度是 BD-09，其余（OSM、Natural Earth、底图、DEM）是 WGS-84；在配置里写 `"crs": "gcj02"`，取数脚本统一换算。
 7. **发布合规。** 面向中国大陆发布且出现中国国界时，用标准地图并标审图号，或改构图（`cartography.md` §10）；台湾、香港、澳门写作“中国台湾”“中国香港”“中国澳门”。

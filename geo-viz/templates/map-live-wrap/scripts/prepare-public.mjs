@@ -33,10 +33,10 @@ function warnVideoResolution(srcAbs) {
     ).trim();
     const [w, h] = out.split(",").map(Number);
     if (!(w > 0 && h > 0)) return;
-    console.log(`素片分辨率 ${w}×${h}（wrap ${wantW}×${wantH}）`);
+    console.log(`底片分辨率 ${w}×${h}（wrap ${wantW}×${wantH}）`);
     if (w < wantW * 0.92 || h < wantH * 0.92) {
       console.warn(
-        `prepare-public warn: 素片偏小，包装会放大变糊。请用 ?rec=1 定幅重录到 ≥ ${wantW}×${wantH}`
+        `prepare-public warn: 底片偏小，包装会放大变糊。请用 ?rec=1 定幅重录到 ≥ ${wantW}×${wantH}`
       );
     }
   } catch {
@@ -63,7 +63,7 @@ const musicExt = (path.extname(wrap.music || "") || ".mp3").toLowerCase();
 const usingRealWrap = path.basename(wrapPath) === "wrap.json";
 if (usingRealWrap) {
   if (!copyAs(wrap.video, "map-live.mp4")) {
-    console.error("prepare-public failed: 缺少素片", wrap.video);
+    console.error("prepare-public failed: 缺少底片", wrap.video);
     process.exit(1);
   }
   if (wrap.narration && !copyAs(wrap.narration, "narration" + narrExt)) {

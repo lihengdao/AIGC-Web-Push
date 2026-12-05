@@ -1,15 +1,15 @@
-# map-live-wrap · 素片包装
+# map-live-wrap · 在线渲染包装
 
-把 `map-live` 录下的地图素片当作底轨，叠加片头/片尾、字幕、到站标记、旁白与配乐，导出终稿。旁白制作遵循主技能 `design-video.md` §5 / §7。
+把 `map-live` 的地图底片叠片头/片尾、字幕、到站标记、旁白与配乐，导出终稿。旁白制作遵循主技能 `design-video.md` §5 / §7。
 
 ## 作品目录约定
 
 ```text
 works/<日期>-<主题>/
-  raw/map-live.mp4      # 素片（map-live 录制，无 HUD）
+  raw/map-live.mp4      # 地图底片（无 HUD）
   audio/narration.mp3   # TTS 旁白母版
   audio/music.mp3       # 可选配乐
-  map-live/             # 漫游工程
+  map-live/             # 在线渲染工程
   map-live-wrap/        # 本包装工程
   out/<主题>.mp4        # 终稿
 ```
@@ -27,7 +27,7 @@ npm run render
 cp out/wrap.mp4 ../out/<主题>.mp4
 ```
 
-`npm run prepare-public` 会把素片/音频拷进 `public/`（已 gitignore）。`videoDurationSec` 必须与素片真实时长一致（可用播放器或 `ffprobe` 读取后写入）。
+`npm run prepare-public` 会把底片/音频拷进 `public/`（已 gitignore）。`videoDurationSec` 必须与底片真实时长一致（可用播放器或 `ffprobe` 读取后写入）。
 
 ## 中文字体
 

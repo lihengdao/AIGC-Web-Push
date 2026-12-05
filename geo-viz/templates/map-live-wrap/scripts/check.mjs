@@ -31,7 +31,7 @@ if (width < 1280 || height < 720) {
 const videoAbs = path.resolve(root, wrap.video);
 const usingReal = path.basename(wrapPath) === "wrap.json";
 if (usingReal && !fs.existsSync(videoAbs)) {
-  fail(`找不到素片: ${videoAbs}`);
+  fail(`找不到底片: ${videoAbs}`);
 }
 
 if (fs.existsSync(videoAbs)) {
@@ -57,30 +57,30 @@ if (fs.existsSync(videoAbs)) {
     const vh = Number(stream.height);
     const dur = Number(j.format?.duration);
     if (vw > 0 && vh > 0) {
-      console.log(`素片 ${vw}×${vh}` + (dur > 0 ? ` · ${dur.toFixed(2)}s` : ""));
+      console.log(`底片 ${vw}×${vh}` + (dur > 0 ? ` · ${dur.toFixed(2)}s` : ""));
       if (vw < width * 0.92 || vh < height * 0.92) {
         warn(
-          `素片 ${vw}×${vh} 小于 wrap ${width}×${height}，包装会放大变糊；请用 ?rec=1 或匹配像素重录`
+          `底片 ${vw}×${vh} 小于 wrap ${width}×${height}，包装会放大变糊；请用 ?rec=1 或匹配像素重录`
         );
       }
       if (dur > 0) {
         const drift = Math.abs(dur - Number(wrap.videoDurationSec));
         if (drift > 0.6) {
           warn(
-            `videoDurationSec=${wrap.videoDurationSec} 与素片时长 ${dur.toFixed(2)}s 相差 ${drift.toFixed(2)}s，请改 wrap.json`
+            `videoDurationSec=${wrap.videoDurationSec} 与底片时长 ${dur.toFixed(2)}s 相差 ${drift.toFixed(2)}s，请改 wrap.json`
           );
         }
       }
     }
   } catch {
-    warn("无 ffprobe 或探测失败，跳过素片分辨率/时长核对");
+    warn("无 ffprobe 或探测失败，跳过底片分辨率/时长核对");
   }
 }
 
 for (const c of wrap.captions || []) {
   if (!(c.endSec > c.startSec)) fail(`字幕区间无效: ${JSON.stringify(c)}`);
   if (c.startSec < 0 || c.endSec > wrap.videoDurationSec + 0.05) {
-    fail(`字幕超出素片时长: ${JSON.stringify(c)}`);
+    fail(`字幕超出底片时长: ${JSON.stringify(c)}`);
   }
 }
 for (const m of wrap.markers || []) {
