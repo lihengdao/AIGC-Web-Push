@@ -494,6 +494,22 @@ const padKm = ([w, s, e, n], km) => {
   const dLng = km / (111.32 * Math.cos((((s + n) / 2) * Math.PI) / 180));
   return [w - dLng, s - dLat, e + dLng, n + dLat];
 };
+/**
+ * Blender terrain plate must extend past what a pitched camera can see, or the mesh edge cuts into the sky
+ * (a floating "tile" with black/grey void around it). Config `blender.marginKm` is a floor; raise from
+ * height / pitch / look-ahead / HFOV (28mm on 36×20.25, matching scripts/blender/terrain.py).
+ */
+const blenderMarginKm = (fo, bl) => {
+  const heightKm = (fo.heightAboveGround ?? 3500) / 1000;
+  const pitch = fo.pitch ?? 77;
+  const lookAheadKm = fo.lookAheadKm ?? 5;
+  const hfov = 65.5;
+  const dip = Math.max(4, 90 - pitch);
+  const aimKm = Math.max(lookAheadKm, heightKm / Math.tan((dip * Math.PI) / 180));
+  const ahead = aimKm * 1.5;
+  const side = aimKm * Math.tan(((hfov / 2) * Math.PI) / 180) * 1.5;
+  return Math.max(bl?.marginKm ?? 0, Math.ceil(Math.max(ahead, side)));
+};
 if (want("flyover")) {
   const fo = cfg.flyover;
   const { chaikin } = await import("./lib/plan.mjs");
@@ -514,12 +530,19 @@ if (want("flyover")) {
 
   const box = bboxOf(coords);
   const demTop = 12;
+  // Pad far enough for a Blender plate of this camera (tiles are reused by blender; short pads → mesh edge in frame).
+  const blPad = blenderMarginKm(fo, cfg.blender);
+  console.log(`  blender plate margin ≥ ${blPad} km (config floor ${cfg.blender?.marginKm ?? 0})`);
   const demTiles = [];
   // Near the path: full detail; the pitched camera sees tens of km ahead at lower zooms.
-  for (const [z, km] of [[demTop, 8], [demTop - 1, 25], [demTop - 2, 60], [demTop - 3, 120], [demTop - 4, 200]]) demTiles.push(...tilesForBBox(padKm(box, km), z));
+  for (const [z, km] of [[demTop, 8], [demTop - 1, 25], [demTop - 2, 60], [demTop - 3, 120], [demTop - 4, 200]]) {
+    demTiles.push(...tilesForBBox(padKm(box, Math.max(km, blPad)), z));
+  }
   await downloadTiles("mapterhorn (flyover)", "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp", demTiles, join(GEO, "dem/tiles"), "webp");
   const imgTiles = [];
-  for (const [z, km] of [[13, 8], [12, 25], [11, 60], [10, 120], [9, 200]]) imgTiles.push(...tilesForBBox(padKm(box, km), z));
+  for (const [z, km] of [[13, 8], [12, 25], [11, 60], [10, 120], [9, 200]]) {
+    imgTiles.push(...tilesForBBox(padKm(box, Math.max(km, blPad)), z));
+  }
   await downloadTiles("eox s2cloudless 2016", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", imgTiles, join(GEO, "imagery/tiles"), "jpg");
 
   // Camera altitude: ground (max within ~400 m) + clearance, then a moving max and a moving average over
@@ -641,7 +664,9 @@ if (want("blender")) {
   const sharp = (await import("sharp")).default;
   const path = await readJson(join(GEO, "flyover/path.json"), null);
   if (!path) throw new Error('blender: run "node scripts/fetch-data.mjs flyover" first (it downloads the tiles and the path)');
-  const box = padKm(bboxOf(path.coords), bl.marginKm);
+  const marginKm = blenderMarginKm(fo, bl);
+  console.log(`Blender terrain margin ${marginKm} km (config floor ${bl.marginKm ?? 0})`);
+  const box = padKm(bboxOf(path.coords), marginKm);
   const [w, s, e, n] = box;
   const lat0 = (s + n) / 2;
   const lng0 = (w + e) / 2;
@@ -662,7 +687,7 @@ if (want("blender")) {
     const out = Buffer.alloc(W * H * 3);
     for (const t of tilesForBBox(box, z)) {
       const file = join(dir, `${z}/${t.x}/${t.y}.${ext}`);
-      if (!(await exists(file))) throw new Error(`blender: missing tile ${file}; widen the flyover download or reduce blender.marginKm`);
+      if (!(await exists(file))) throw new Error(`blender: missing tile ${file}; re-run "npm run data -- flyover blender" so flyover pads cover the auto margin (${marginKm} km)`);
       const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       for (let row = 0; row < info.height; row++) {
         const oy = t.y * tileSize + row - y0;

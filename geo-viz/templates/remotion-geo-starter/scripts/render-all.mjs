@@ -14,7 +14,7 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : scenes.flatMa
 let timeline = null;
 if (ids.some((id) => id.startsWith("Film-"))) {
   timeline = filmTimeline(JSON.parse(readFileSync(new URL("../film.json", import.meta.url), "utf8")), sceneList);
-  assertFilmPlan(timeline, sceneList);
+  assertFilmPlan(timeline, sceneList, cfg);
   checkFilmAudio(timeline, FPS);
 }
 

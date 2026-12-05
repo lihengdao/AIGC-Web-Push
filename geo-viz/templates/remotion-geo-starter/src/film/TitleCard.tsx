@@ -121,17 +121,47 @@ const stars = (n: number, w: number, h: number) => {
 const FileCredit: React.FC<{ path: string }> = ({ path }) => {
   const text = useJson<{ text: string }>(path)?.text ?? "";
   useFonts([text]);
-  return text ? <span>{` · ${text}`}</span> : null;
+  return text ? <div>{text}</div> : null;
 };
 
-/** The film's sources, small, along the bottom of the closing card. */
-const CreditsBlock: React.FC<{ credits: Credits; s: ReturnType<typeof useScale>; left: number; right: number; opacity: number }> = ({ credits, s, left, right, opacity }) => {
+/**
+ * Film sources in a fixed bottom band. Anchored from the top of the band (not from the bottom),
+ * so extra lines are clipped instead of climbing into the title / subtitle.
+ */
+const CreditsBlock: React.FC<{
+  credits: Credits;
+  s: ReturnType<typeof useScale>;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  opacity: number;
+}> = ({ credits, s, left, right, top, bottom, opacity }) => {
   useFonts([T.credits, ...credits.lines]);
   return (
-    <div style={{ position: "absolute", left, right, bottom: s.margin * 0.6, fontFamily: FONT, fontSize: s.note, lineHeight: 1.5, color: theme.inkSoft, textShadow: `0 0 ${s.note * 0.5}px ${theme.halo}`, opacity }}>
-      <div style={{ color: theme.ink, marginBottom: s.note * 0.3 }}>{T.credits}</div>
-      {credits.lines.join(" · ")}
-      {credits.files.map((f) => <FileCredit key={f} path={f} />)}
+    <div
+      style={{
+        position: "absolute",
+        left,
+        right,
+        top,
+        bottom,
+        fontFamily: FONT,
+        fontSize: s.note * 0.92,
+        lineHeight: 1.4,
+        color: theme.inkSoft,
+        textShadow: `0 0 ${s.note * 0.5}px ${theme.halo}`,
+        opacity,
+        overflow: "hidden",
+      }}
+    >
+      <div style={{ color: theme.ink, marginBottom: s.note * 0.2 }}>{T.credits}</div>
+      {credits.lines.map((line, i) => (
+        <div key={i}>{line}</div>
+      ))}
+      {credits.files.map((f) => (
+        <FileCredit key={f} path={f} />
+      ))}
     </div>
   );
 };
@@ -142,7 +172,7 @@ export const TitleCard: React.FC<CardProps & { credits?: Credits | null }> = ({ 
   const { width, height, fps, durationInFrames } = useVideoConfig();
   const s = useScale(width, height);
   const portrait = height > width;
-  useFonts([title, subtitle ?? "", note ?? "", T.earthImagery]);
+  useFonts([title, subtitle ?? "", note ?? "", ...(credits ? [] : [T.earthImagery])]);
   const tex = useTexture();
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -242,11 +272,20 @@ export const TitleCard: React.FC<CardProps & { credits?: Credits | null }> = ({ 
           <div style={{ fontSize: s.subtitle * 1.15, color: theme.inkSoft, opacity: ramp(frame, 26 + chars.length * 2, 46 + chars.length * 2) }}>{subtitle}</div>
         ) : null}
       </div>
-      <SourceNote s={s} opacity={globeIn * 0.8} text={T.earthImagery} />
+      {/* When the closing card already lists sources, skip the duplicate Earth imagery line. */}
+      {credits ? null : <SourceNote s={s} opacity={globeIn * 0.8} text={T.earthImagery} />}
       {credits ? (
         <>
-          {portrait ? <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: height * 0.3, background: `linear-gradient(to bottom, transparent, ${theme.bgDeep} 55%)` }} /> : null}
-          <CreditsBlock credits={credits} s={s} left={left} right={width - textRight} opacity={ramp(frame, 30, 50)} />
+          {portrait ? <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: height * 0.32, background: `linear-gradient(to bottom, transparent, ${theme.bgDeep} 50%)` }} /> : null}
+          <CreditsBlock
+            credits={credits}
+            s={s}
+            left={left}
+            right={width - s.margin}
+            top={portrait ? height * 0.78 : height * 0.76}
+            bottom={s.margin * 0.5}
+            opacity={ramp(frame, 30, 50)}
+          />
         </>
       ) : null}
     </AbsoluteFill>

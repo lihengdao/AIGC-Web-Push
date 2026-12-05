@@ -2,11 +2,9 @@
 name: geo-viz
 description: >-
   整段地理片，或个别分镜需要地图+指标/区位/真线网时使用；概念示意、旁白顺带提地名、只要普通 KPI 图表不要加载。
-  一句话需求 → 选镜头 → 多镜头连续成片（推拉、穿越、划变、闪白等转场，片头片尾卡）。镜头含太空俯冲、
-  区位辐射圈、点阵地球网络、数据大屏、三维城市、地铁/航线/路线/流向、世界与中国数据图、点密度、台风路径、
-  卫星对比、河流流域、地形航拍、地标近景、太阳系、Blender 地形，以及按年份点亮的通用图层（高铁、公路、
-  电网、门店、园区等）。Remotion 起步工程（24 镜 + 成片层）可导出 HyperFrames；免 Key 数据，渲染前本地化（上游件走 `$HOME/.cache/geo-viz`）。
-version: 3.6.13
+  出片二选一：本地精渲（Remotion 自绘）或地图直播渲（在线地图素片 + Remotion 包装）。
+  本地精渲含城市/线网/区位/大屏/地球/路线/数据图等，可导出 HyperFrames。
+version: 3.6.20
 ---
 
 # geo-viz · 地理与数据可视化成片
@@ -15,10 +13,28 @@ version: 3.6.13
 
 怎么区分整段还是几镜：删掉所有地图 / 区位 / 线网 / 地形镜头后，片子还讲得通 → 只写需要的几镜；讲不通（例如城市介绍、线网介绍、高原/三峡介绍）→ 整段地理片。同一说法可能指不同领域时，先在分镜写清主叙事和哪些镜要地理画面（HyperFrames 工程写进 `VISUAL_SPEC`），再决定。
 
-## 一句话 → 成片（先做这个）
+## 出片方式
+
+| 方式 | 选用 | 模板 |
+| --- | --- | --- |
+| **本地精渲** | 免 Key、多镜配方、数据图层与终稿一次可控 | `templates/remotion-geo-starter/` |
+| **地图直播渲** | 真地图跟车、较快出画面、平台城市楼块，或指定在线地图 | `map-live/` + `map-live-wrap/` |
+
+细则见 `references/map-live.md`。两套工程分目录放置。
+
+### 地图直播渲
+
+1. `templates/map-live` → 作品 `map-live/`；配置 `brief.json` 与 `credentials.json`（勿提交 Key）。常用 brief：`theme`/`mapStyle`、`headingMode`、`smooth`、`travelMode`、`traffic`、`stops`、`recWidth`/`recHeight`、`shots[].skin`。
+2. **质量优先（AI 默认）：** 交付 brief 写 `"smooth": "cinematic"`；**时长跟用户/`pace`/`durationSec`，不擅自拉长**。然后必须 `npm run check`：看 quality 的 **errors/warnings**——单镜过短、cinematic 总时长相对镜数偏赶、皮肤连跳等会警告或报错；有警告就调 weight、减镜或（仅当用户未锁死时长时）略增 `durationSec`，再 check 至无质量相关 warning 再录。可选 `npm run doctor`。
+3. `npm run serve` → **Windows 本机 GPU Chrome** 打开 check 打印的 `?clean=1&rec=1` 录到 `raw/map-live.mp4`。单源高德；皮肤含平面/卫星/卫星3D/楼块2.5D/街景感（非 App 全景）。驾车 `stops` 编入 prepare 途经点。
+4. 按 `design-video.md` 准备 TTS/配乐；`templates/map-live-wrap` → `map-live-wrap/`，填 `wrap.json`（分辨率对齐，`videoDurationSec` 对 ffprobe）。
+5. wrap 内 `npm run check` → `npm run render` → `out/<主题>.mp4`。
+6. **硬限制（不是漏做）：** 高德无开发者全景 API；楼块需 WebGL/GPU；素片必须本机录屏，云 CPU/WSL 无头不可作终验。
+
+## 本地精渲：一句话 → 成片
 
 1. 把 `templates/remotion-geo-starter/` 复制为作品目录下的 `remotion/`（`mkdir -p <作品目录> && cp -r <geo-viz 目录>/templates/remotion-geo-starter <作品目录>/remotion`），`npm install`，读它的 `README.md`。在 HyperFrames 工程里做片时，按 `references/hyperframes.md` 把引擎放到工作区外。
-2. 先把故事拆成几段：有 `design-video.md` 时按它的 §4.1 分镜；没有就自己分段。每段定一个叙事任务，再按下面的任务表和配方表选镜头，写进 `film.json`（镜头顺序、转场、片头片尾卡）。每个镜头写 `task`（叙事任务）和 `beat`（这一镜讲哪一段，一句话，通常就是这一镜下面那段旁白的意思）。镜头组合要过计划规则（配方表下方），出静帧、渲染、导出前都会自动检查。
+2. 先把故事拆成几段：有 `design-video.md` 时按它的 §4.1 分镜；没有就自己分段。**先定本片主尺度与开场（见下表），再**按叙事任务表和配方表选镜头，写进 `film.json`（镜头顺序、转场、片头片尾卡）。每个镜头写 `task`（叙事任务）和 `beat`（这一镜讲哪一段，一句话，通常就是这一镜下面那段旁白的意思）。镜头组合要过计划规则（配方表下方），出静帧、渲染、导出前都会自动检查。
 3. 改 `scenes.config.json` 里这些镜头的节：**地点、数据、标题都写成本片的内容**，其余节不用管。示例配置各节的地点不同（多数是上海；`cityPlan`、`satellite` 是深圳，`china` 是河南郑州，`landmark` 是三峡大坝，`flyover`、`terrain` 是贡嘎山）。用到的节逐个改：所有地名、坐标、6 位行政区代码（如 `center`、`target`、`from`/`to`/`via`、`hub`、`targets`、`labels`、`outline`、`stages`、`highlight`、`metro.network`）以及 `title`、`subtitle`，都换成本片的内容。每个点的 `crs` 要和坐标来源一致：示例 `city.labels` 里的 `"crs": "gcj02"` 只适用于高德、腾讯的坐标，换成别的来源要删掉或改正。改完逐节核对，用到的节里不再有示例城市的地名、坐标和行政区代码；`chinaData.values`、`river.labels` 这类数据清单里出现的“上海”是正常内容，不要删。
    同时定两项全片设置：`theme.preset` 选配色，全片所有镜头和卡片共用一套。本片已有视觉风格时，选最接近的那套，必要时用 `theme.colors` 改单个颜色；没定时按题材选（预设和适用题材见模板 README）。`locale` 写成片语言（如 `zh-CN`、`en-US`）。
 4. `npm run data -- film` → 片中有 `BlenderFlyover` 时再跑 `BLENDER=<路径> node scripts/blender-render.mjs`（CPU 要几个小时）→ `npm run still -- Film-Landscape`（竖版 `Film-Portrait`）→ `npm run check -- frames`（静帧里的地图、影像是否满屏）→ 逐张看 `out/stills/`，按 `references/checklist.md` 的“成片”一节判断，不合格就改配置重来。
@@ -26,57 +42,73 @@ version: 3.6.13
 6. 出片：`npm run render -- Film-Landscape`（自动按机器的核数和内存分段并行），再 `npm run check`（加查成片的抖动、跳帧）。在 HyperFrames 工程里改为 `node scripts/hyperframes.mjs <工作区>`，再在工作区里 `npm run check -- --json && npm run render -- -q delivery`（`references/hyperframes.md`）。走 aigc-web-push 时，把成片复制到作品目录的 `out/<主题>.mp4`。
 7. 交付前过 `references/checklist.md`。
 
+### 开场与镜头选型（写 `film.json` 前按本片主题定）
+
+按用户实际主题定主尺度，再选能讲清楚这一段的镜头；配方只是起点，按分镜增删。
+
+| 本片主叙事（按用户说法判断） | 主尺度 | 常用镜头 |
+| --- | --- | --- |
+| 城市 / 园区 / 点位 / 招商 / 楼宇 / 天际线 / 三维建筑 | 城市 ↔ 地点 | `CityMassing`、`CityPlan`、`LocationRings`；需要全国定位时加 `ChinaLocator` |
+| 平面底图、指标、分布、门店、热力、choropleth | 国家 ↔ 区域或城市 | `PointDensity`、`ChinaChoropleth`、`GeoLayers`、`DataDashboard`、`CityPlan` |
+| 企业网络、全球布局、物流、航线 | 全球 | `GlobeNetwork`、`GlobeRoute`、`FlowMap` |
+| 全国/省域线网（高铁、高速、电网等） | 国家 ↔ 区域 | `ChinaLocator` 或 `GeoLayers`（全国关键帧再推近） |
+| 山河、峡谷、高原、流域、自然风光、旅游地貌 | 区域 ↔ 地点 | `SpaceZoom`、`TerrainFlyover`、`RiverBasin`、`TerrainPlate`、`BlenderFlyover` |
+| 从地球/太空落到主题地点 | 随叙事 | `SpaceZoom`（可再接主题镜） |
+
+模板 `film.json` 是城市片示例；其它题材按上表与配方重新组镜。
+
 先想清楚每一段要讲什么，再对镜头。叙事任务（`task`）和能讲它的镜头（以 `src/scene-list.json` 的 `tells` 为准）：
 
 | `task` | 讲什么 | 镜头 |
 | --- | --- | --- |
-| `where` | 在哪 | `SpaceZoom`、`ChinaLocator`、`LocationRings`、`GlobeRoute`、`RouteMap`、`RiverBasin`、`CityPlan`、`SolarSystem` |
-| `looks` | 长什么样 | `Landmark`、`TerrainFlyover`、`BlenderFlyover`、`TerrainPlate`、`CityMassing`、`SatelliteCompare`、`SpaceZoom` |
+| `where` | 在哪 | `ChinaLocator`、`LocationRings`、`CityPlan`、`GlobeRoute`、`RouteMap`、`RiverBasin`、`SolarSystem`、`SpaceZoom` |
+| `looks` | 长什么样 | `CityMassing`、`Landmark`、`SatelliteCompare`、`TerrainFlyover`、`BlenderFlyover`、`TerrainPlate`、`SpaceZoom` |
 | `spread` | 怎么分布、怎么一年年铺开 | `GeoLayers`（任何有坐标的线、点、面）、`PointDensity`、`CityPlan`、`ChinaChoropleth`、`ChinaExtrude`、`Choropleth` |
 | `change` | 随时间怎么变 | `SatelliteCompare`、`GeoLayers`、`BubbleTimeline`、`PointDensity`、`TrackMap`、`SolarSystem` |
 | `numbers` | 数字多少 | `DataDashboard`、`ChinaChoropleth`、`ChinaExtrude`、`Choropleth`、`BubbleTimeline`、`FlowMap`、`PointDensity` |
 | `links` | 和外面怎么联系 | `LocationRings`、`GlobeNetwork`、`GlobeRoute`、`FlowMap`、`DataDashboard` |
 | `route` | 路线、河道、轨迹 | `RouteMap`、`GlobeRoute`、`RiverBasin`、`TrackMap`、`GeoLayers`、`CityPlan`、`TerrainFlyover`、`BlenderFlyover` |
 
-下表是常见组合，当起点用：按本片的分镜增删、调换镜头，不要照搬。
+下表是常见组合，按本片分镜增删、调换：
 
 | 需求怎么说 | `film.json` 镜头顺序（卡片 = `card`） |
 | --- | --- |
-| 城市宣传片、城市形象、招商推介 | 卡片 → `SpaceZoom` → `LocationRings` → `CityMassing` → `CityPlan` → `DataDashboard` → `GlobeNetwork` → 卡片 |
-| 城市地理与经济（山水城市、工业城市） | 卡片 → `SpaceZoom` → `Landmark`（标志性工程或景观）→ `TerrainFlyover`（峡谷、江面）→ `CityMassing` → `GeoLayers`（交通线网、园区、港口分布）→ `DataDashboard` → 卡片 |
-| 全国或省域的线网建设（高铁、高速、电网、管道、航道） | 卡片 → `SpaceZoom` → `GeoLayers`（按开通日期点亮，全国推近到重点区域）→ `DataDashboard` → `Landmark`（枢纽、大桥）→ 卡片 |
+| 城市宣传片、城市形象、招商推介 | 卡片 → `CityMassing` → `LocationRings` → `CityPlan` → `DataDashboard` → `GlobeNetwork` → 卡片 |
+| 城市地理与经济（含山水/峡谷戏份） | 卡片 → `LocationRings` → `Landmark` → `CityMassing` → `GeoLayers` → `DataDashboard` → 卡片；地貌段可加 `TerrainFlyover` |
+| 全国或省域的线网建设（高铁、高速、电网、管道、航道） | 卡片 → `ChinaLocator` 或 `GeoLayers`（按开通日期点亮，全国推近到重点区域）→ `DataDashboard` → `Landmark`（枢纽、大桥）→ 卡片 |
 | 企业宣传、全球布局、业务网络 | 卡片 → `GlobeNetwork` → `FlowMap` → `DataDashboard` → 卡片 |
-| 省情、区域发展、经济数据 | 卡片 → `SpaceZoom` → `ChinaLocator` → `ChinaChoropleth` → `CityMassing` → `ChinaExtrude` → `DataDashboard` → 卡片 |
-| 交通、线路开通、出行 | 卡片 → `SpaceZoom` → `RouteMap` → `CityPlan` → 卡片（从全国讲起时：`ChinaLocator` → `GeoLayers` → `CityMassing` → `CityPlan`） |
+| 省情、区域发展、经济数据 | 卡片 → `ChinaLocator` → `ChinaChoropleth` → `CityMassing` → `ChinaExtrude` → `DataDashboard` → 卡片 |
+| 交通、线路开通、出行 | 卡片 → `RouteMap` → `CityPlan` → 卡片（从全国讲起时：`ChinaLocator` → `GeoLayers` → `CityMassing` → `CityPlan`） |
 | 国际航线、两地联系 | 卡片 → `GlobeRoute` → `GlobeNetwork` → 卡片 |
-| 城市变迁、填海、扩张 | 卡片 → `SpaceZoom` → `SatelliteCompare` → `CityMassing` → 卡片 |
-| 地标、工程、景区（大坝、桥梁、名山、峡谷） | 卡片 → `SpaceZoom` → `Landmark` → `TerrainFlyover`（峡谷、山脉）→ `CityMassing`（附近城市）→ `ChinaLocator` → `RiverBasin` → 卡片 |
-| 天文、行星、航天 | 卡片 → `SolarSystem` → `SpaceZoom`（落到发射场、观测站）→ `Landmark` → 卡片 |
+| 城市变迁、填海、扩张 | 卡片 → `SatelliteCompare` → `CityMassing` → 卡片（需先交代城市在哪时加 `ChinaLocator` 或 `LocationRings`） |
+| 地标、工程、景区（大坝、桥梁、名山、峡谷） | 卡片 → `Landmark` → （山脉/峡谷）`TerrainFlyover` → （附近城市）`CityMassing` → `ChinaLocator` 或 `RiverBasin` → 卡片 |
+| 天文、行星、航天 | 卡片 → `SolarSystem` → （落到发射场、观测站）`SpaceZoom` 或 `Landmark` → 卡片 |
 | 山河风光、旅游、自然地理 | 卡片 → `SpaceZoom` → `TerrainFlyover`（或 `BlenderFlyover`）→ `RiverBasin` → `TerrainPlate` → 卡片 |
 | 台风、地震、灾害回顾 | 卡片 → `TrackMap` 或 `PointDensity` → `SatelliteCompare`（灾前灾后）→ 卡片 |
 | 世界数据、国际比较 | 卡片 → `Choropleth` → `BubbleTimeline` → `FlowMap` → 卡片 |
-| 人口、城镇、门店分布 | 卡片 → `SpaceZoom` → `PointDensity` → `ChinaChoropleth` → 卡片（门店、站点按开业年份铺开时加 `GeoLayers`） |
+| 人口、城镇、门店分布 | 卡片 → `PointDensity` → `ChinaChoropleth` → 卡片（门店、站点按开业年份铺开时加 `GeoLayers`；需要全国定位时加 `ChinaLocator`） |
 
 - 需求只要一个画面时，不写 `film.json`，直接用单个镜头（合成 ID = 镜头名 + `-Landscape`/`-Portrait`）。
 - 计划规则（`film.json` 不通过就报错并写明原因；`npm run check -- plan` 可单独查）：
-  - **真实**：三个及以上镜头，或有 `task` 为 `looks`（讲具体地物长什么样）时，片中至少有一个卫星影像或三维镜头（`src/scene-list.json` 里 `source` 为 `imagery`：`SpaceZoom`、`Landmark`、`TerrainFlyover`、`TerrainPlate`、`CityMassing`、`SatelliteCompare`、`BlenderFlyover`，以及底图选卫星影像或地形的 `GeoLayers`）。只写一两镜数据图 / 区位 / 线网指标时不强制加影像镜，但仍不得用轮廓手绘冒充真线网或真地形。
-  - **尺度旅程**：三个及以上镜头时至少跨两级尺度（太空 → 全球 → 国家 → 区域 → 城市 → 地点），第一个镜头从全片最大的尺度附近开始：先交代在哪，再推近，讲完可以拉远回到地图上标出位置。只写一两镜时不要求完整尺度旅程。
+  - **真实**：三个及以上镜头，或有 `task` 为 `looks`（讲具体地物长什么样）时，片中至少有一个卫星影像或三维镜头（`src/scene-list.json` 里 `source` 为 `imagery`：`CityMassing`、`Landmark`、`SatelliteCompare`、`SpaceZoom`、`TerrainFlyover`、`TerrainPlate`、`BlenderFlyover`，以及底图选卫星影像或地形的 `GeoLayers`）。城市/建筑片用 `CityMassing` 即可。只写一两镜数据图 / 区位 / 线网指标时不强制加影像镜，但仍不得用轮廓手绘冒充真线网或真地形。
+  - **尺度旅程**：三个及以上镜头时至少跨两级尺度（太空 → 全球 → 国家 → 区域 → 城市 → 地点）。开场跟本片主尺度走（见上表），在主尺度上交代「在哪」；讲完可以拉远。只写一两镜时不要求完整尺度旅程。
   - **变化**：同一镜头不连用；不连续三镜用同样的素材和尺度（比如三张全国平面数据图连放）。
   - **真实数据**：成片里的镜头不用示例数字（配置节里 `"sample": true` 的不通过）。`DataDashboard`、`GlobeNetwork`、`FlowMap`、`ChinaChoropleth` / `ChinaExtrude`（`chinaData`）的数字换成用户给的或有出处的数据，再把 `sample` 改为 `false`；单个镜头没有真实数据时保持 `true`，画面自动标“示例数据”。
   - **叙事**：每一镜都写 `task` 和 `beat`（缺了直接报错），镜头要讲得了它的 `task`。讲不了时，报错会列出能讲这种任务的镜头。
-  - 用户明确只要某种画面（例如只要数据图），或题材确实用不上时，在 `film.json` 写 `"waive": { "realism": "用户只要数据图" }`（规则名 `realism` / `journey` / `variety` / `sample` / `story`；模板示例片里的 `sample` 豁免只适用于示例片，做本片时删掉），理由写清楚，不要为了过检查而改写需求。
-- 航拍（`TerrainFlyover` / `BlenderFlyover`）在镜头时长内飞完整条航线：航线长就会像快进。几十上百公里的峡谷、河流、公路只飞最精彩的一段（12 秒、离地 2200 米约 28 公里），全程用 `RiverBasin`、`RouteMap` 或 `ChinaLocator` 交代；取数时太快会报错并给出可用的长度、时长或高度。其余镜头按地图范围或缩放级数运动，不受距离影响。
-- 配方是起点：用户没提、也讲不出内容的镜头删掉，不为凑数加镜头。一支片子 4–8 个镜头、40–90 秒最常见。
+  - 用户明确只要某种画面，或题材确实用不上某条规则时，在 `film.json` 写 `"waive": { "realism": "用户只要数据图" }` 或 `"waive": { "journey": "本片只在城市尺度" }`（规则名 `realism` / `journey` / `variety` / `sample` / `story`；模板示例片里的 `sample` 豁免只适用于示例片，做本片时删掉），理由写清楚。
+- 航拍（`TerrainFlyover` / `BlenderFlyover`）用于地貌飞越：在镜头时长内飞完整条航线，航线长就会像快进。几十上百公里的峡谷、河流、公路只飞最精彩的一段（12 秒、离地 2200 米约 28 公里），全程用 `RiverBasin`、`RouteMap` 或 `ChinaLocator` 交代；取数时太快会报错并给出可用的长度、时长或高度。其余镜头按地图范围或缩放级数运动，不受距离影响。
+- 配方是起点：用户没提、也讲不出内容的镜头删掉。一支片子 4–8 个镜头、40–90 秒最常见。
 - 时长 = 各镜头秒数之和 − 转场重叠。镜头秒数见下表，卡片默认 4 秒（`card.seconds` 可改）；要更短先删镜头、缩卡片，仍然超时再改 `src/scene-list.json` 里该镜头的 `seconds`（改 `SpaceZoom` 的秒数后要重跑 `npm run data -- space`）。两个航拍镜头的时长写在 `scenes.config.json` 的 `flyover.seconds`，改完重跑 `npm run data -- flyover`（用到 `BlenderFlyover` 时再跑 `scripts/blender-render.mjs`）；`GeoLayers` 的时长写在 `layers.seconds`，改完重跑 `npm run data -- layers`。`film.json` 里的镜头不接受 `seconds`。
 - 转场按尺度变化选：从大范围进到小范围用 `zoom-in`，回到大范围用 `zoom-out`，并列内容用 `push-left`，换一种看法用 `wipe`，片头卡后面的第一个镜头写 `"transition": "dip"`，片尾卡写 `flash` 或 `fade`（转场写在被进入的那一镜上，`shots[0]` 的转场不生效）；同一节奏里不要每次都换花样。交付 HyperFrames 成片时，可以把最重要的地方（最多两处）换成着色器转场（如 `cinematic-zoom`、`whip-pan`、`light-leak`，见模板 README），Remotion 里自动播放对应的普通转场。
 - 镜头标题默认取配置节；同一镜头在片中要换说法时，在 `film.json` 那一镜写 `title`/`subtitle`。
-- 来源与署名：成片默认把各镜头的来源（`attribution`、`notice`）集中到片尾卡的“数据与影像来源”，镜头画面上不显示来源行，所以最后一镜必须是卡片。数据新闻、科普这类需要每镜注明出处的片子，在 `film.json` 写 `"credits": "shots"`，改回每镜左下一行。单个镜头出片时来源行始终在画面上。
+- 来源与署名：成片最后一镜用地球片尾卡；各镜头 `attribution` 里的出版方来源去重合并成影像 / 地形 / 边界 / 数据等短行写在「数据与影像来源」，不得铺成大段压住片名。`notice` 与 attribution 里的免责说明（示意图、体量示意、示意航线、直线距离等）留在相应镜头上。数据新闻、科普需要每镜注明出处时写 `"credits": "shots"`；单个镜头出片时来源行始终在画面上。
+- 三维地形必须铺满视野：Blender / 地形板不得露出直角板边或四周黑/灰空白（像半截瓦片悬在空中）。`blender.marginKm` 是最小值，取数会按相机自动抬高；静帧检查会抓板边，露边须改配置后重跑 `npm run data -- flyover blender` 再渲。
 
 ## 镜头一览
 
 | 本镜要讲什么 | 镜头 | 配置节 | 秒 |
 | --- | --- | --- | --- |
-| 从太空俯冲到某个城市（开场、定位） | `SpaceZoom` | `space` | 14 |
+| 从太空俯冲到某个地点 | `SpaceZoom` | `space` | 14 |
 | 城市的区位优势、周边几百公里内有什么 | `LocationRings` | `rings` | 12 |
 | 城市天际线、楼群拔地而起 | `CityMassing` | `city` | 10 |
 | 城市行政区、地铁线网 | `CityPlan` | `cityPlan` | 13 |
@@ -121,7 +153,7 @@ version: 3.6.13
 1. **从模板和成熟库开始。** 不从零写地图引擎、投影、大圆公式、DEM 解码或路径几何；用 MapLibre、d3-geo、Turf。
 2. **帧驱动。** 所有运动由 `useCurrentFrame()`（HyperFrames 用 seek）计算；不用墙钟、CSS transition、`requestAnimationFrame` 或地图库自带动画。
 3. **渲染前资源全部本地化。** 数据、瓦片、DEM、影像、字体、MapLibre worker 都在作品目录里；上游件经 `$HOME/.cache/geo-viz` 再拷入（`references/storage.md`）；逐帧渲染不访问网络。
-4. **免 Key 是默认，不是无限量。** 只下载本镜范围；遵守各服务条款、限额和署名；不自动批量抓取公共服务；不要绕过本机缓存去源站重下。
+4. **本地精渲免 Key 是默认，不是无限量。** 只下载本镜范围；遵守各服务条款、限额和署名；不自动批量抓取公共服务；不要绕过本机缓存去源站重下。地图直播渲的 Key 用法见 `references/map-live.md`，不得把 Key 写进技能仓库。
 5. **地图要讲对。** 比率用填色、总量用比例圆（面积 ∝ 数值）；全球比较用等积投影；有图例、单位、年份。
 6. **坐标系一致。** 高德/腾讯/谷歌中国的坐标是 GCJ-02，百度是 BD-09，其余（OSM、Natural Earth、底图、DEM）是 WGS-84；在配置里写 `"crs": "gcj02"`，取数脚本统一换算。
 7. **发布合规。** 面向中国大陆发布且出现中国国界时，用标准地图并标审图号，或改构图（`cartography.md` §10）；台湾、香港、澳门写作“中国台湾”“中国香港”“中国澳门”。

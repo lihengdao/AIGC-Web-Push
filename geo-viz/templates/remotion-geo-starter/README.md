@@ -21,7 +21,7 @@
 | `TrackMap` | 台风路径（IBTrACS 最佳路径）或任意轨迹：按强度分段着色、风眼符号、登陆点、实时风力信息卡 | `track` | 1：SVG 矢量 | 否 |
 | `CityPlan` | 城市平面图：行政区高亮 + 地铁线网逐线生长、换乘站、线路与里程统计 | `cityPlan` | 1：SVG 矢量 | 否 |
 | `SatelliteCompare` | 同一地点多个年份的真彩色卫星影像对比（划变），年份角标、比例尺 | `satellite` | 0：本地影像 + 叠层 | 否 |
-| `SpaceZoom` | 从太空一镜到底俯冲到城市街区：地球 → 国家 → 区域 → 城市，分段大字、城市边界 | `space` | 3：MapLibre 地球投影逐帧相机 | 是 |
+| `SpaceZoom` | 从太空一镜到底俯冲到主题地点：地球 → 国家 → 区域 → 地点，分段大字与边界 | `space` | 3：MapLibre 地球投影逐帧相机 | 是 |
 | `RouteMap` | 真实底图上的路线：全程 → 推近终点 | `route` | 2：MapLibre 固定底板 + CSS 推拉 | 是 |
 | `CityMassing` | 三维城市：OSM 建筑按高度挤出、楼群生长、地标标注 | `city` | 2：MapLibre 固定底板，逐帧只改建筑高度 | 是 |
 | `TerrainPlate` | 三维山体：高程配色 + 晕渲 + 倾斜视角缓推 | `terrain` | 4a：MapLibre 地形固定底板 | 是 |
@@ -57,7 +57,7 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 
 ## 成片：`film.json`
 
-写法示例（`audio` 指向你放进 `public/audio/` 的音轨，没有音轨就删掉这一行）：
+字段写法见下表。仓库根目录的 `film.json` 是完整城市示例片（含 `waive.sample`）；下面是最短可跑骨架（地点请换成你的；交付 / 导出 HyperFrames 前加上 `audio`，片长超过 15 秒且无音轨时 HyperFrames 的 `check` 会报 `film_silent`）：
 
 ```json
 {
@@ -65,11 +65,11 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
   "fadeOut": 1,
   "audio": "audio/music.mp3",
   "shots": [
-    { "card": { "title": "上海", "subtitle": "从太空到外滩", "note": "城市影像片", "seconds": 4 } },
-    { "scene": "SpaceZoom", "task": "where", "beat": "从太空落到上海：先交代城市在哪", "transition": "dip" },
-    { "scene": "LocationRings", "task": "links", "beat": "长三角中心：几百公里内连着哪些城市", "transition": "zoom-out", "title": "长三角的圆心" },
-    { "scene": "CityMassing", "task": "looks", "beat": "陆家嘴天际线：城市长什么样", "transition": { "type": "zoom-in", "seconds": 1 } },
-    { "card": { "title": "连接世界的城市" }, "transition": "flash" }
+    { "card": { "title": "城市名", "subtitle": "一句话主题", "note": "城市宣传片", "seconds": 4 } },
+    { "scene": "CityMassing", "task": "looks", "beat": "楼群：城市长什么样", "transition": "dip" },
+    { "scene": "LocationRings", "task": "links", "beat": "区位：周边连着哪些城市", "transition": "zoom-out" },
+    { "scene": "CityPlan", "task": "where", "beat": "行政区与线网：城市怎么铺开", "transition": { "type": "zoom-in", "seconds": 1 } },
+    { "card": { "title": "收束标题" }, "transition": "flash" }
   ]
 }
 ```
@@ -84,18 +84,19 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 | `shots[].titles` | `false` 时不显示该镜头的标题（示例数据角标始终保留） |
 | `shots[].transition` | 进入这个镜头的转场，写名字或 `{ "type", "seconds" }`；第一个镜头总是直接开始 |
 | `transition` | 没写转场的镜头用它；默认 `fade` 0.8 秒。转场与前后镜头重叠，最长不超过任一镜头的三分之一 |
-| `credits` | 来源放哪：`"end"`（默认）把各镜头配置节的 `attribution`、`notice` 去重后列在片尾卡的“数据与影像来源”，镜头画面上不显示来源行，最后一镜必须是卡片；`"shots"` 每个镜头左下保留来源行（数据新闻、科普） |
+| `credits` | 来源放哪：`"end"`（默认）把各镜头配置节 `attribution` 里的出版方来源去重合并成短行列在片尾卡；`notice` 与 attribution 里的免责说明（示意图、体量示意、示意航线等）仍留在该镜头上；最后一镜必须是卡片。`"shots"` 每个镜头左下保留完整来源行（数据新闻、科普） |
 | `fadeOut` | 结尾黑场淡出秒数，`0` 不淡出 |
 | `waive` | 免检某条计划规则（见下）：`{ "realism": "用户只要数据图" }`，理由至少 4 个字；只在用户明确要求或题材确实用不上时写 |
 | `audio` | 整片的成品音轨（配乐，或配乐混好旁白），放在 `public/audio/`：`"audio/music.mp3"` 或 `{ "file": "audio/music.mp3", "volume": 0.8 }`。必须覆盖全片（短了渲染前报错），最后 1.5 秒自动淡出；Remotion 成片和 HyperFrames 导出都带上它 |
 
-`film.json` 在 `npm run still` / `render` / `hyperframes.mjs` 前自动按五条规则检查，不通过就报错并说明原因（`npm run check -- plan` 单独查）：
+`film.json` 在 `npm run still` / `render` / `hyperframes.mjs` 前自动检查计划规则与交付规则，不通过就报错并说明原因（`npm run check -- plan` 单独查）：
 
 - `realism`（真实）：三个及以上镜头，或有 `task` 为 `looks` 时，至少一个卫星影像或三维镜头（`scene-list.json` 里 `source` 为 `imagery`）；只写一两镜数据/区位/线网时不强制。
-- `journey`（尺度旅程）：三个及以上镜头时至少跨两级尺度，第一个镜头从全片最大的尺度附近开始；只写一两镜时不要求。
+- `journey`（尺度旅程）：三个及以上镜头时至少跨两级尺度；开场跟本片主尺度走。只写一两镜时不要求。
 - `variety`（变化）：同一镜头不连用；不连续三镜素材和尺度都相同。
 - `sample`（真实数据）：成片里不用示例数字。配置节里有 `"sample": true` 的镜头不通过，换成真实数据后改为 `false`。本工程自带的 `film.json` 是示例片，豁免了这条，做自己的片子时删掉那条 `waive`。
 - `story`（叙事）：每一镜的镜头讲得了它的 `task`。报错时会列出能讲这种任务的镜头。镜头顺序按分镜表的叙事走，不照搬配方。
+- 交付（不可 `waive`）：`credits: "end"` 时片尾必须有短署名（≤ 4 行、单行不过长）；用了 DataV 边界的配置节必须保留 `notice: "示意图，非标准地图"`（成片时这句仍画在该地图镜头上）。静帧另查满屏与地形板边（`npm run check -- frames`）。
 
 | 转场 | 效果 | 适合 |
 | --- | --- | --- |
@@ -226,13 +227,13 @@ cd ../hf && npm run check -- --json && npm run render -- -q delivery   # 工作�
 | `layers.counter` | 左下大字年份 + 累计值：`{ "layer": 0, "measure": "length" \| "count", "within": "highlight", "label", "unit" }`。长度按“走廊”算：相距 60 米内的并行轨道、重叠线段只算一次，记在最早开通的那条上；`within: "highlight"` 只算高亮单元内。OSM 的日期和线路会有缺漏，算出的是估算值（来源行自动注明），只用于草稿和核对；交付时在 `values` 填权威数字 `{ "2010": 672, "2025": 2833 }`（按年份平滑计数，来源行不加 OSM 估算说明），`attribution` 写明出处 |
 | `layers.labels[]` | 额外地名 `{ name, note?, coord, at? }`，`at`（0–1）为出现时刻，不写时在相机到位后依次出现 |
 | `layers.seconds/sample` | 镜头时长（默认 14 秒，4–60；改后重跑 `npm run data -- layers`）；数据不真实时写 `sample: true` |
-| `blender.samples/subdivisions/sun` | Cycles 采样数、网格细分、太阳高度角与方位角（度）；`marginKm` 为航线外扩的地形范围 |
+| `blender.samples/subdivisions/sun` | Cycles 采样数、网格细分、太阳高度角与方位角（度）；`marginKm` 为航线外扩的**最小**范围。取数时会按 `heightAboveGround`、`pitch`、`lookAheadKm` 和相机视野自动抬高，使地形板边留在画外；写得比自动值更小无效。露边（四周黑/灰、像半截瓦片）须加大边距或改相机后重跑 `npm run data -- flyover blender` 再渲 |
 | `chinaData.region` | `"100000"` = 全国按省；填省代码（如 `"440000"`）= 该省按地级市。`ChinaChoropleth` 和 `ChinaExtrude` 共用这一节 |
 | `chinaData.values` | `{ "广东": 75.4, ... }`，键写简称、全称或 6 位代码都行；名字对不上会报错并列出可用名。没给值的地区显示灰色“无数据”。数据多时用 `valuesFile`：CSV，首行表头，第一列名称或代码、第二列数值，路径相对工程根目录；按逗号切分，名称和数值里不能有逗号或千分位（填了就不读 `values`） |
 | `chinaData.sample` | **示例数据保持 `true`**（画面显示“示例数据”水印）；换成真实数据、`attribution` 写明来源后才改 `false`。只填比率类指标（占比、人均、密度），总量不要填色 |
 | `chinaData.classes/method/breaks/palette` | 同 `choropleth`；`highlightTop` 为引线标注的前 N 名，`rankTitle` 为榜单标题 |
 | `chinaData.extrude` | `heightRatio`：最高柱 = 区域跨度 × 该比例（默认 0.05，省级和全国观感一致）；`pitch` 40–55；`pushZoom` 缓推级数 ≤ 0.5。面积不到本区主体 2% 的小岛不长柱，只平铺 |
-| 各节的 `notice`（`china`、`chinaData`、`cityPlan`、`dashboard`，`basemap` 为 `"china"` 的 `density` 和 `rings`，画中国省界的 `track`，设了 `outline` 的 `space`，`outline` 用 DataV 边界的 `layers`） | DataV 边界不是标准地图，`"示意图，非标准地图"` 必须保留在画面上；正式发布见 `<geo-viz 目录>/references/cartography.md` §10 |
+| 各节的 `notice`（`china`、`chinaData`、`cityPlan`、`dashboard`；`basemap` 为 `"china"` 的 `density`；`basemap` 为 `"china"` 或设了 `highlight` 的 `rings`；`chinaProvinces` 为 true 的 `track`；设了 `outline` 的 `space`；`outline` 为 `"china"` / `"100000"` / 其它 6 位代码的 `layers`） | DataV 边界不是标准地图，`"示意图，非标准地图"` 必须保留在画面上；不画 DataV 时（如 `track.chinaProvinces: false`、`rings.basemap` 非 china 且无 highlight）`notice` 可写 `""`，并应从 `attribution` 去掉 DataV 字样。正式发布见 `<geo-viz 目录>/references/cartography.md` §10 |
 | `satellite.center/sizeKm` | 方形范围的中心和边长（公里，3–40）。越小越清楚：Sentinel-2 为 10 米，Landsat 为 30 米，边长 > 30 公里时 1080p 已经看不出细节差异 |
 | `satellite.frames[]` | `{ "label": "2010", "date": "2010" }`；`date` 可写年 `2019`、年月 `2019-06` 或区间 `2019-01-01/2019-12-31`，在区间内挑云最少、覆盖最全的一景。`source` 默认 `auto`：2017 年起用 Sentinel-2（10 米），更早用 Landsat（30 米，1982 年起；2013 年起为 Landsat 8（2021 年底起另有 Landsat 9），此前为 Landsat 4/5/7）。2003 年后的 Landsat 7 有扫描条带，只在当地没有 Landsat 5 时使用，条带自动用同期另一景补齐（取数日志会打印 `scan gaps filled`）；也可在单帧上写 `"source": "landsat"` 统一传感器 |
 | `satellite.maxCloud/gamma/maxPx` | 云量上限（%，找不到时脚本报错，放宽到 30–50 或换年份）；`gamma` < 1 提亮暗部；`maxPx` 影像边长像素上限 |
@@ -247,7 +248,7 @@ cd ../hf && npm run check -- --json && npm run render -- -q delivery   # 工作�
 | `density.callouts[]` | 额外地名 `{ name, coord }`，≤ 5 个 |
 | `track.source/storms` | `ibtracs`：`storms` 写 `{ "name": "MANGKHUT", "season": 2018, "basin": "WP", "label": "山竹" }`，`name` 用英文名，名字或年份不对会报错并列出当年全部名字；`basin`：`WP` 西北太平洋、`EP` 东太平洋、`NA` 北大西洋、`NI` 北印度洋、`SI` 南印度洋、`SP` 南太平洋。可放 2–3 个台风同框比较。`file`：CSV 表头 `id,lng,lat,time[,value]`，每行一个定位点（迁徙、船只、车辆轨迹） |
 | `track.scale/utcOffset/timeZoneLabel` | `china`：中国台风六级（中国气象局 2 分钟平均风速，信息卡写“中心附近最大风力 X 级”，西北太平洋用这个）；`sshs`：萨菲尔—辛普森飓风等级（美国国家飓风中心 1 分钟平均，信息卡写“最大持续风速”，大西洋、东太平洋用这个）。`utcOffset` 为画面时间的时区；`timeZoneLabel` 为时区名称（如 `"美国中部夏令时（UTC−5）"`），`null` 时 8 显示“北京时间”，其他显示 `UTC±n`。登陆点与登陆时刻（精确到分钟）取自 IBTrACS |
-| `track.chinaProvinces/cities/bbox/notice` | 是否画中国省界；沿途参考城市 `{ name, coord, anchor? }`（≤ 5 个，`anchor` 让标签避开路径）；`bbox` 为 `null` 时按路径外扩 4° 自动取。不画中国省界时没有 DataV 边界，`notice` 可写 `""` |
+| `track.chinaProvinces/cities/bbox/notice` | 是否画中国省界；沿途参考城市 `{ name, coord, anchor? }`（≤ 5 个，`anchor` 让标签避开路径）；`bbox` 为 `null` 时按路径外扩 4° 自动取。不画中国省界时没有 DataV 边界：`notice` 可写 `""`，并删掉 `attribution` 里的 DataV/GeoAtlas 字样 |
 | `cityPlan.city` | 城市 6 位代码（深圳 `440300`、北京 `110000`、上海 `310000`）；`highlight` 为要高亮的区名（写错会列出全部区名），`highlightNote` 为高亮说明 |
 | `cityPlan.metro` | `network` 为 OSM 线网名的正则（如 `"深圳地铁"`、`"北京地铁"`；写错会列出本市所有线网名）；`routes` 为 `subway` / `light_rail` / `tram` / `monorail`；`only` 只画指定线路（如 `["1号线", "2号线"]`）。OSM 可能滞后于新线开通，发布前对照运营方线路图；`enabled: false` 不画地铁 |
 | `space.target/endZoom/endPitch/endBearing` | 落点坐标、落地缩放（12–13.2；本镜影像取到 `imageryMaxZoom` 级，默认 13，更大只会变糊）、落地俯仰与方位 |
@@ -302,14 +303,14 @@ npm run render -- BlenderFlyover-Landscape
 
 ## 数据与许可
 
-`npm run data` 写入 `public/geo/manifest.json`，逐项记录来源、日期、许可、署名。来源取自各配置段的 `attribution` 和 `notice`，换数据时一起改：单个镜头显示在画面左下，成片默认集中在片尾卡（`film.json` 的 `credits`）。
+`npm run data` 写入 `public/geo/manifest.json`，逐项记录来源、日期、许可、署名。画面署名取自各配置段的 `attribution` / `notice`，换数据时一起改：单个镜头在左下；成片默认出版方 attribution 进片尾卡，notice 与免责说明留在地图镜头上（`film.json` 的 `credits`）。
 
 | 数据 | 用于 | 许可 / 注意 |
 | --- | --- | --- |
 | Natural Earth（国家、标注点、河流、湖泊、陆地） | `choropleth` `globe` `bubble` `flow` `river` `rings` `network` `track`，`basemap` 不是 `china` 的 `density`，`outline` 为 `world` 的 `layers` | 公有领域。**默认国界不是面向中国大陆发布的合规底图**，涉及中国国界时按 `<geo-viz 目录>/references/cartography.md` 处理 |
 | 世界银行 WDI API | `bubble` | CC BY 4.0，注明"世界银行" |
 | HydroBASINS | `river` 流域面 | 允许商用，须署名 Lehner & Grill (2013) |
-| 阿里云 DataV.GeoAtlas | `china` `chinaData` `density` `track` `cityPlan` `rings` `dashboard`，设了 `outline` 的 `space` 和 `layers` | 坐标为 GCJ-02，脚本已转 WGS-84；**不是标准地图**，只用于示意稿并在画面标注"示意图，非标准地图"；正式出版用自然资源部标准地图服务的底图 |
+| 阿里云 DataV.GeoAtlas | `china` `chinaData` `cityPlan` `dashboard`；`basemap` 为 `"china"` 的 `density`；`basemap` 为 `"china"` 或设了 `highlight` 的 `rings`；`chinaProvinces` 为 true 的 `track`；设了 `outline` 的 `space`；`outline` 为 `"china"` / `"100000"` / 其它 6 位代码的 `layers` | 坐标为 GCJ-02，脚本已转 WGS-84；**不是标准地图**，只用于示意稿并在画面标注"示意图，非标准地图"；正式出版用自然资源部标准地图服务的底图 |
 | OpenFreeMap 矢量瓦片 | `route`、`city`，`basemap` 为 `map` 的 `layers` | 只下载当前镜头范围，属于用户发起的小范围离线下载；不要批量自动抓取 |
 | Mapterhorn 高程瓦片 | `terrain`、`flyover`、`landmark`、`blender`，`basemap` 为 `terrain` 的 `layers` | 按镜头范围下载；署名见 mapterhorn.com/attribution |
 | EOX Sentinel-2 cloudless **2016** | `flyover`、`landmark`、`blender`、`space`，`basemap` 为 `imagery`/`terrain` 的 `layers` | CC BY 4.0，可商用须署名。**2018 年及以后的版本是 CC BY-NC-SA，不能商用**，不要换 URL 里的年份 |

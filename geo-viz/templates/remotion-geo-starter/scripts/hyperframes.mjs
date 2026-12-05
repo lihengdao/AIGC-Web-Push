@@ -23,7 +23,7 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")
 const cfg = read("../scenes.config.json");
 const sceneList = resolveScenes(read("../src/scene-list.json"), cfg);
 const timeline = filmTimeline(read("../film.json"), sceneList);
-assertFilmPlan(timeline, sceneList);
+assertFilmPlan(timeline, sceneList, cfg);
 checkFilmAudio(timeline, FPS);
 const args = process.argv.slice(2);
 const opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];

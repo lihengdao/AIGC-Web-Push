@@ -17,7 +17,10 @@ type Shot = (typeof FILM.shots)[number];
 const CREDIT_LINES = filmCredits(FILM, SCENES, config);
 const CREDITS =
   FILM.credits === "end"
-    ? { lines: CREDIT_LINES.some((l) => l.includes("Blue Marble")) ? CREDIT_LINES : [...CREDIT_LINES, T.earthImagery], files: filmCreditFiles(FILM, SCENES) }
+    ? {
+        lines: CREDIT_LINES.some((l) => /Blue Marble|影像：/.test(l)) ? CREDIT_LINES : [...CREDIT_LINES, `影像：${T.earthImagery}`],
+        files: filmCreditFiles(FILM, SCENES),
+      }
     : null;
 
 const ease = Easing.inOut(Easing.cubic);
