@@ -1,0 +1,7 @@
+node_modules/
+out/
+public/map-live.mp4
+public/narration.*
+public/music.*
+wrap.json
+.DS_Store
