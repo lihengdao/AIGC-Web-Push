@@ -40,7 +40,9 @@ export const SHADERS = {
 };
 
 const DEFAULT_TRANSITION = { type: "fade", seconds: 0.8 };
-const CARD_FIELDS = ["title", "subtitle", "note", "seconds", "center"];
+const CARD_FIELDS = ["title", "subtitle", "note", "seconds", "center", "visual", "image"];
+/** Card backdrop: clean (default), image (local public/ path), or globe (Blue Marble). */
+const CARD_VISUALS = ["clean", "image", "globe"];
 
 /**
  * The scenes.config.json sections a scene reads: its "data" sections plus "config" (sections it reads without fetching).
@@ -87,7 +89,7 @@ function cameraScale(c) {
 /**
  * @param {{ transition?: string | {type?: string, seconds?: number}, fadeOut?: number, audio?: string | {file: string, volume?: number}, credits?: "end" | "shots",
  *   shots: ({scene: string, transition?: string | {type: string, seconds?: number}, title?: string, subtitle?: string, titles?: boolean}
- *          | {card: {title: string, subtitle?: string, note?: string, seconds?: number, center?: [number, number]}, transition?: string | {type: string, seconds?: number}})[] }} film
+ *          | {card: {title: string, subtitle?: string, note?: string, seconds?: number, visual?: "clean" | "image" | "globe", image?: string, center?: [number, number]}, transition?: string | {type: string, seconds?: number}})[] }} film
  * @param {{id: string, seconds: number}[]} sceneList
  */
 export function filmTimeline(film, sceneList) {
@@ -118,9 +120,23 @@ export function filmTimeline(film, sceneList) {
       if (extra.length) throw new Error(`${where}.card: unknown field ${extra.map((k) => `"${k}"`).join(", ")}. Allowed: ${CARD_FIELDS.join(" ")}`);
       const cs = shot.card.seconds;
       if (cs !== undefined && !(typeof cs === "number" && cs >= 1 && cs <= 20)) throw new Error(`${where}.card.seconds: 1–20`);
+      const visual = shot.card.visual ?? "clean";
+      if (shot.card.visual !== undefined && !CARD_VISUALS.includes(shot.card.visual)) {
+        throw new Error(`${where}.card.visual: one of ${CARD_VISUALS.join(" ")} (default clean)`);
+      }
+      if (visual === "image") {
+        if (typeof shot.card.image !== "string" || !shot.card.image.trim()) {
+          throw new Error(`${where}.card.image: required when visual is "image" (path under public/, e.g. geo/…)`);
+        }
+      } else if (shot.card.image !== undefined) {
+        throw new Error(`${where}.card.image: only with "visual": "image"`);
+      }
       const c = shot.card.center;
-      if (c !== undefined && !(Array.isArray(c) && c.length === 2 && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90)) {
-        throw new Error(`${where}.card.center: [lng, lat], the point the globe faces (WGS-84)`);
+      if (c !== undefined) {
+        if (visual !== "globe") throw new Error(`${where}.card.center: only with "visual": "globe"`);
+        if (!(Array.isArray(c) && c.length === 2 && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90)) {
+          throw new Error(`${where}.card.center: [lng, lat] the globe faces at mid-card (WGS-84)`);
+        }
       }
     } else if (!(shot.scene in seconds)) {
       throw new Error(`${where}: unknown scene "${shot.scene}". Use a card or one of: ${Object.keys(seconds).join(" ")}`);

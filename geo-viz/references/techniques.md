@@ -124,7 +124,7 @@ MapLibre 设置：`interactive: false`、`fadeDuration: 0`、`pixelRatio: 1`、`
 - 每个镜头保持自己在 `scene-list.json` 里的时长（场景内的节奏大多按这个时长的比例计算）；转场让下一镜提前开始、与上一镜重叠，重叠不超过任一镜头的三分之一。
 - 在 `<Sequence>` 里 `useVideoConfig().durationInFrames` 返回的是该镜头自己的时长，所以场景代码不用改就能放进成片。
 - 逐镜标题覆盖经 `ShotContext` 传给 `Title`。
-- 片头片尾卡（`src/film/TitleCard.tsx`）：Blue Marble 等距圆柱贴图（`earth`），加载时把近黑的海洋提亮成深蓝；每个像素的正交投影反算（倾斜到 `center` 纬度）只算一次，自转只平移经度，每帧在 Canvas 上双线性采样，加左上方光照和边缘大气。
+- 片头片尾卡（`src/film/TitleCard.tsx`）：`visual` 默认 `clean`（径向渐变 + 轻经纬网格）；`image` 铺 `public/` 本地图并加暗晕；`globe` 加载 Blue Marble（`earth`）——近黑海洋提亮、正交投影反算到 `center` 纬度、自转只平移经度、每帧 Canvas 双线性采样并加光照与大气。
 - HyperFrames：`FilmShot-<画幅>` 合成按序号单独渲染一个镜头（含标题覆盖、不含转场），`hyperframes.mjs` 把它们写成每镜一个子合成，转场在镜头外层 `div` 上用 GSAP `fromTo` 重建（视频本身只计时，不做动画）。
 
 ## 关于 Cesium

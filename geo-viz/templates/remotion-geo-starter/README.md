@@ -30,7 +30,7 @@
 | `SolarSystem` | 太阳系：行星按真实星历在轨道上运行，日期计数，视角从俯视转向黄道面 | `solar`（不取数） | 1：SVG 矢量 | 否 |
 | `GeoLayers` | 通用图层：任意线、点、面（OSM 查询或自备 GeoJSON/CSV）铺在卫星影像、地形、矢量地图或省界底图上，按日期、顺序或沿线点亮，相机按关键帧推拉，带年份与累计里程、图例 | `layers` | 3：MapLibre 逐帧相机 | 是 |
 | `BlenderFlyover` | 电影级光照与大气的地形飞越（Blender 预渲，Remotion 叠字） | `blender`（需先 `flyover`） | 4b：Blender Cycles 预渲 | 否 |
-| `Film` | `film.json` 里的全部镜头按顺序剪成一支片子：转场、片头片尾卡、逐镜标题 | 镜头各自的节；有卡片时加 `earth` | — | 随镜头 |
+| `Film` | `film.json` 里的全部镜头按顺序剪成一支片子：转场、片头片尾卡、逐镜标题 | 镜头各自的节；仅 `card.visual: "globe"` 时加 `earth` | — | 随镜头 |
 
 ## 使用步骤
 
@@ -50,7 +50,7 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 
 只做单个镜头时：`npm run data -- route city`（配置节名）→ `npm run still -- RouteMap-Landscape`（合成 ID = 镜头名 + 画幅）→ `npm run render -- RouteMap-Landscape`。
 
-- `npm run data` 不带参数会准备全部镜头，其中 `flyover`、`space`、`layers` 要下载几百到几千块瓦片（`blender` 复用 `flyover` 已下载的瓦片）（`space` 可能超过 10 分钟），`satellite` 要读几景卫星影像（每年份约 1–3 分钟），`track` 首次要下载约 100 MB 的 IBTrACS 表格，**只在用到时再取**。`film` 展开为 `film.json` 里全部镜头的节，有卡片时再加 `earth`（一张 4096×2048 的地球贴图，约 0.7 MB）。上游瓦片和边界等写入 `$HOME/.cache/geo-viz`（可用 `GEO_VIZ_CACHE` 改路径）。
+- `npm run data` 不带参数会准备全部镜头，其中 `flyover`、`space`、`layers` 要下载几百到几千块瓦片（`blender` 复用 `flyover` 已下载的瓦片）（`space` 可能超过 10 分钟），`satellite` 要读几景卫星影像（每年份约 1–3 分钟），`track` 首次要下载约 100 MB 的 IBTrACS 表格，**只在用到时再取**。`film` 展开为 `film.json` 里全部镜头的节；仅当某张卡写了 `"visual": "globe"` 才加 `earth`（一张 4096×2048 的地球贴图，约 0.7 MB）。上游瓦片和边界等写入 `$HOME/.cache/geo-viz`（可用 `GEO_VIZ_CACHE` 改路径）。
 - 配置节名不区分大小写（`chinaData` 和 `chinadata` 都行）；写错会报错并列出全部可用名。只改了 `title`、`subtitle`、`attribution`、`notice`、`sample` 或 `dashboard` 的图表数字不用重跑 data；改了标注、城市、节点的名称或说明，或者地点、范围、数据值、镜头时长，都要重跑（这些会写进 `public/geo/` 的数据文件）。`chinadata` 同时生成 `ChinaChoropleth` 和 `ChinaExtrude` 的数据。
 - `npm run still` 不带参数时每个镜头出 4 张：20% / 45% / 75% / 最后一帧（跳过开场淡入）；`SpaceZoom` 出开场地球一帧、每段大字最清楚的一帧和落地帧；`Film-*` 为每个镜头的 60% 处和每个转场的中点。文件名 `out/stills/<合成ID>-<帧号四位>.png`。指定帧：`npm run still -- ChinaLocator-Landscape --frames=60,200`。
 - 只渲部分：`npm run render -- RouteMap-Landscape RiverBasin-Portrait`。
@@ -79,7 +79,7 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 | `shots[].scene` | `src/scene-list.json` 里的镜头名（不带画幅）；写错会报错并列出全部可用名 |
 | `shots[].task` | 这一镜的叙事任务，必填，七选一：`where`（在哪）、`looks`（长什么样）、`spread`（怎么分布、怎么铺开）、`change`（随时间怎么变）、`numbers`（数字多少）、`links`（和外面怎么联系）、`route`（路线、河道、轨迹）。每个镜头能讲哪几种写在 `scene-list.json` 的 `tells` 里 |
 | `shots[].beat` | 这一镜讲故事的哪一段，一句话，必填（通常就是这一镜下面那段旁白的意思）。只用于检查和交接，不上画面，改它不会让 `--reuse` 重渲 |
-| `shots[].card` | 片头、章节、片尾卡：`title` 必填，`subtitle`、`note`（标题上方的小字）可选，`seconds` 默认 4。旁边是一颗完整的真实地球（NASA Blue Marble）在星空中缓慢自转；`center`（`[经度, 纬度]`，WGS-84）是卡片中点时正对观众的位置，默认 `[110, 22]`（东亚）。贴图由 `npm run data -- film`（或 `earth`）下载 |
+| `shots[].card` | 片头、章节、片尾卡：`title` 必填，`subtitle`、`note`（标题上方的小字）可选，`seconds` 默认 4。`visual` 按本片尺度选背景，默认 `"clean"`（干净排版 + 轻经纬网格）；`"image"` 需同时给 `image`（`public/` 下已有路径，如本片卫星/地形图）暗化铺底；`"globe"` 为太空旋转地球（NASA Blue Marble），用于全球/洲际/太空叙事。`center`（`[经度, 纬度]`，WGS-84）仅 `globe` 可写，对准主题地点，缺省 `[110, 22]`（模板示例用，做片时按主题改）。地球贴图仅 `visual: "globe"` 时由 `npm run data -- film`（或 `earth`）下载 |
 | `shots[].title` / `subtitle` | 覆盖该镜头配置里的标题、副标题（同一个镜头在不同片子里换说法时用） |
 | `shots[].titles` | `false` 时不显示该镜头的标题（示例数据角标始终保留） |
 | `shots[].transition` | 进入这个镜头的转场，写名字或 `{ "type", "seconds" }`；第一个镜头总是直接开始 |
@@ -320,7 +320,7 @@ npm run render -- BlenderFlyover-Landscape
 | OSRM 公共演示服务器 | `route` | 一次性路线计算；批量生产请自托管 |
 | Sentinel-2 L2A（Element84 Earth Search，匿名） | `satellite`（2017 年起） | Copernicus 数据免费可商用，须注明“含修改的 Copernicus Sentinel 数据（年份）”，脚本自动生成来源行 |
 | Landsat Collection 2 L2（Microsoft Planetary Computer，匿名令牌） | `satellite`（2016 年及以前） | USGS 公有领域，注明“Landsat 影像：USGS” |
-| NASA Blue Marble（GIBS） | `space` 地球段、卡片的地球（`earth`） | 公有领域，请求署名 NASA |
+| NASA Blue Marble（GIBS） | `space` 地球段；`card.visual: "globe"` 的片头/片尾卡（`earth`） | 公有领域，请求署名 NASA |
 | GeoNames | `density`（`geonames`） | CC BY 4.0；人口来自不同年份的普查，只作示意，画面注明 |
 | USGS 地震目录 | `density`（`usgs`） | 公有领域 |
 | NOAA IBTrACS v04r01 | `track` | 公有领域；风速优先取中国气象局（2 分钟平均），没有时取 WMO 区域中心、再取美国机构（大西洋和东太平洋为国家飓风中心 NHC，其余海域为 JTWC，均为 1 分钟平均，数值偏大），取数时打印实际用的机构 |

@@ -40,8 +40,8 @@ if (only.delete("film")) {
   const sceneList = resolveScenes(JSON.parse(await readFile(join(ROOT, "src/scene-list.json"), "utf8")), cfg);
   const film = filmTimeline(JSON.parse(await readFile(join(ROOT, "film.json"), "utf8")), sceneList);
   for (const { shot } of film.shots) {
-    if (shot.card) only.add("earth");
-    else for (const d of sceneList.find((s) => s.id === shot.scene).data) only.add(d);
+    if (shot.card?.visual === "globe") only.add("earth");
+    else if (!shot.card) for (const d of sceneList.find((s) => s.id === shot.scene).data) only.add(d);
   }
   console.log(`film.json needs: ${[...only].join(" ") || "nothing"}`);
   if (only.size === 0) process.exit(0);
@@ -1147,7 +1147,7 @@ if (want("density")) {
   }
 }
 
-// ---------- Earth for the title cards: one whole-globe Blue Marble image ----------
+// ---------- Earth for card.visual "globe": one whole-globe Blue Marble image ----------
 if (want("earth")) {
   const out = join(GEO, "earth/bluemarble.jpg");
   if (!(await restoreFromCache(out))) {
@@ -1155,7 +1155,7 @@ if (want("earth")) {
     if (!img) throw new Error("earth: NASA GIBS returned no Blue Marble image");
     await saveCached(out, img);
   }
-  console.log("Earth texture for cards: geo/earth/bluemarble.jpg");
+  console.log("Earth texture for globe cards: geo/earth/bluemarble.jpg");
   record({
     id: "imagery-earth-card", file: "geo/earth/bluemarble.jpg", source: "NASA GIBS BlueMarble_NextGeneration (EPSG:4326 WMS, 4096×2048)",
     versionOrDate: "Blue Marble Next Generation (2004 composite)", license: "Public domain (NASA); credit requested", attribution: "NASA Earth Observatory Blue Marble",
