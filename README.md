@@ -1,6 +1,6 @@
 # aigc-web-push · AI内容生成与全网推送
 
-**版本 3.6.36**
+**版本 3.6.37**
 
 支持通过 AI 生成文章、图文卡片与视频，并推送到微信公众号或经由云电脑推送至全球任意站点。
 
@@ -9,7 +9,7 @@
 - **扫码配置** — 授权公众号 / 默认云电脑（不预选环境或账号）
 - **一作品一目录** — 产出放在 `works/<日期>-<主题>/`，技能目录只留技能与配置
 - **图文生成** — `design.md` + `Humanizer-zh.md` / `Humanizer.md`
-- **视频创作** — 程序化绘制与公共质量底线；分流 shotcraft / talkcraft / `design-video.md`
+- **视频创作** — 统一按 `design-video.md` 与 Remotion 官方 Skills 程序化制作，推送前完成成片验收
 - **地理与数据可视化** — `geo-viz/`：地理主叙事时用；按提示词智能选路径与镜头（无 Key 默认本地；服务 Key 增强本地；Web 端 Key+安全密钥且要真高德推镜才在线）
 - **灵活推送** — 可按名称指定云电脑 / 环境 / 账号
 - **版本检查** — 推送前并行对照 GitHub + 国内 SkillHub，取较高版本；有新版本只问是否升级
@@ -54,7 +54,7 @@ node push.js cloud - resolve video "抖音主号" account
 
 - **SKILL.md** — 完整说明  
 - **design.md** — HTML（文章 / 贴图 / 封面）  
-- **design-video.md** — 兜底路径成片规范  
+- **design-video.md** — 视频成片完整规范
 - **geo-viz/** — 地理与数据可视化（见其 `SKILL.md` 与 `templates/`）  
 - **config.example.json** — 配置字段  
 
