@@ -412,6 +412,11 @@ async function main() {
   );
   // 3. 决定是否退出：只有在既不成功也不是超时的情况下才以错误码 1 退出
   if (!isOk && !isTimeout) {
+    if (/skillKey|密钥|invalid.*key|key.*invalid|未授权|unauthor/i.test(bodyText)) {
+      console.error(
+        '提示：skillKey 无效或过期，常见原因是本人或其他设备重新扫码导致旧密钥轮换——请重新打开配置向导（https://design.pcloud.ac.cn/aigc-web-push.html）生成新配置。'
+      );
+    }
     process.exit(1);
   }
 }

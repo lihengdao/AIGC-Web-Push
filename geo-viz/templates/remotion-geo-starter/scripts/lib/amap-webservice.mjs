@@ -6,6 +6,12 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gcj02ToWgs84, wgs84ToGcj02 } from "./china-coords.mjs";
 
+/** Machine-wide key store: works regardless of where the work dir or the skill lives. */
+const machineCredentials = () => {
+  const cache = (process.env.GEO_VIZ_CACHE || "").trim() || join(process.env.HOME || process.env.USERPROFILE || "", ".cache", "geo-viz");
+  return join(cache, "credentials.json");
+};
+
 export async function loadAmapWebServiceKey(root) {
   const env = (process.env.AMAP_WEB_SERVICE_KEY || "").trim();
   if (env && !env.includes("你的")) return env;
@@ -13,6 +19,7 @@ export async function loadAmapWebServiceKey(root) {
     join(root, "credentials.json"),
     join(root, "..", "credentials.json"),
     join(root, "..", "map-live", "credentials.json"),
+    machineCredentials(),
   ];
   for (const p of candidates) {
     try {

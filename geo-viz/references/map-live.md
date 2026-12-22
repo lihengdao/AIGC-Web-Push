@@ -198,6 +198,7 @@ map-live-wrap → out/<主题>.mp4
 | --- | --- |
 | `amapWebKey` + `amapSecurityJsCode` | 在线渲染（JS API）；写入浏览器 `runtime/config.js` |
 | `amapWebServiceKey` | **仅** Node：`map-live` prepare 预取 / Remotion `npm run data` 算路；**禁止**写入 `runtime/config.js` |
+| `tiandituTk` | **仅** Node：Remotion `npm run data` 取中国高清卫星瓦片（与 DEM 天然对齐；海外 418 时自动回退 EOX）；与高德 Key 互补——高德管在线推镜/楼块/算路，天地图管本地渲染的国内高清影像 |
 
 `npm run serve` **默认只监听 `127.0.0.1`**（避免 Web Key 暴露到局域网）；需要外网访问时设 `HOST=0.0.0.0`。
 

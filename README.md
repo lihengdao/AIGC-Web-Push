@@ -1,6 +1,6 @@
 # aigc-web-push · AI内容生成与全网推送
 
-**版本 3.6.37**
+**版本 3.7.0**
 
 支持通过 AI 生成文章、图文卡片与视频，并推送到微信公众号或经由云电脑推送至全球任意站点。
 
@@ -52,14 +52,16 @@ node push.js cloud - resolve video "抖音主号" account
 
 ## 文档
 
-- **SKILL.md** — 完整说明  
-- **design.md** — HTML（文章 / 贴图 / 封面）  
+- **SKILL.md** — 完整说明
+- **design.md** — HTML（文章 / 贴图 / 封面）
 - **design-video.md** — 视频成片完整规范
-- **geo-viz/** — 地理与数据可视化（见其 `SKILL.md` 与 `templates/`）  
-- **config.example.json** — 配置字段  
+- **geo-viz/** — 地理与数据可视化（见其 `SKILL.md` 与 `templates/`）
+- **shotkit/** — 通用镜头积木库（8 个可选 Remotion 组件）
+- **scripts/qa-video.mjs** — 成片机器质检与 3×3 抽帧拼图
+- **config.example.json** — 配置字段
 
 ## 注意
 
-- 云电脑：入队即完成，勿轮询、勿重推  
-- 视频仅云电脑；目标名称歧义时先确认再推  
+- 云电脑：入队即完成，勿轮询、勿重推
+- 视频仅云电脑；目标名称歧义时先确认再推
 - 勿提交真实 `config.json` / `skillKey`

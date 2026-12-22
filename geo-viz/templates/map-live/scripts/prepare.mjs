@@ -36,6 +36,35 @@ function ensureLocalFiles() {
   }
 }
 
+/**
+ * Keys are machine-wide, not per-film: empty or placeholder fields in the work's credentials.json are
+ * filled from ~/.cache/geo-viz/credentials.json (GEO_VIZ_CACHE override aware), so a user configures
+ * once and every later film — in any session — finds the keys. Per-film real values always win.
+ */
+function mergeMachineCredentials() {
+  const cache = (process.env.GEO_VIZ_CACHE || "").trim() || path.join(process.env.HOME || process.env.USERPROFILE || "", ".cache", "geo-viz");
+  const machineFile = path.join(cache, "credentials.json");
+  if (!fs.existsSync(machineFile)) return;
+  const blank = (v) => !v || String(v).includes("你的");
+  try {
+    const local = readJson(credIn);
+    const machine = readJson(machineFile);
+    let changed = false;
+    for (const k of ["amapWebKey", "amapSecurityJsCode", "amapWebServiceKey", "tiandituTk"]) {
+      if (blank(local[k]) && !blank(machine[k])) {
+        local[k] = machine[k];
+        changed = true;
+      }
+    }
+    if (changed) {
+      fs.writeFileSync(credIn, JSON.stringify(local, null, 2));
+      console.log("credentials.json：已从机器级存储（~/.cache/geo-viz）补齐 Key");
+    }
+  } catch {
+    /* malformed machine file: ignore, per-film config still applies */
+  }
+}
+
 async function geocode(address, serviceKey) {
   const key = encodeURIComponent(serviceKey);
   const u = `https://restapi.amap.com/v3/geocode/geo?address=${encodeURIComponent(address)}&key=${key}`;
@@ -163,6 +192,7 @@ async function resolveStops(stops, serviceKey) {
 }
 
 ensureLocalFiles();
+mergeMachineCredentials();
 const brief = readJson(briefIn);
 const cred = readJson(credIn);
 const travelMode = resolveTravelMode(brief);

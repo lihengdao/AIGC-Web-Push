@@ -2,7 +2,7 @@
 // Machine checks before delivery; each exits non-zero with what to fix.
 //   node scripts/check.mjs plan                      # film.json plan rules + end credits + DataV schematic notices
 //   node scripts/check.mjs frames out/stills         # full-bleed: no boxed map / no terrain-plate edge (PNG, folder, or MP4)
-//   node scripts/check.mjs motion out/Film-Landscape.mp4   # shake, back-and-forth jumps, repeated frames
+//   node scripts/check.mjs motion out/Film-Landscape.mp4   # shake, repeated frames, stagnant stretches, tone ruptures
 //   node scripts/check.mjs                           # plan, then frames on out/stills/ and motion on out/Film-*.mp4 if present
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -199,11 +199,15 @@ async function checkFrames(inputs) {
   console.log(`frames: OK (${items.length} frames, no boxed maps or plate edges)`);
 }
 
-// ---------- motion: shake and stutter (scripts/lib/motion.mjs) ----------
+// ---------- motion: shake, stutter, stagnation and tone ruptures (scripts/lib/motion.mjs) ----------
 /** The film's transitions and fade-out move everything on purpose; other videos skip nothing. */
 async function motion(file) {
-  const { checkMotion } = await import("./lib/motion.mjs");
-  await checkMotion(file, { skip: /^Film-/.test(basename(file)) ? filmTransitionFrames() : new Set() });
+  const { checkMotion, checkStagnation, profileChange, toneJumpWarnings } = await import("./lib/motion.mjs");
+  const skip = /^Film-/.test(basename(file)) ? filmTransitionFrames() : new Set();
+  await checkMotion(file, { skip });
+  const profile = await profileChange(file);
+  await checkStagnation(file, { skip, profile });
+  for (const w of toneJumpWarnings(profile)) console.warn(`warning: ${basename(file)}: ${w}`);
 }
 
 const [cmd = "all", ...rest] = process.argv.slice(2);

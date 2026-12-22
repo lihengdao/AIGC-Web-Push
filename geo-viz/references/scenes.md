@@ -20,7 +20,7 @@
 | 河流、流域 | 1 SVG；干流按帧生长，支流/湖泊随干流到达出现 | `RiverBasin` | Natural Earth 河流湖泊 + HydroBASINS | 只画干流 |
 | 山脉起伏（中远景） | 4a 地形倾斜底板缓推 | `TerrainPlate` | Mapterhorn DEM | 拉远或改晕渲平面 |
 | 航拍飞越 | 3 逐帧飞行相机 + 卫星影像 + 地形 | `TerrainFlyover` | Mapterhorn + Sentinel-2 cloudless 2016 | 改 4a 缓推 |
-| 具体地物近景（大坝、桥梁、港口、名山、峡谷） | 3 逐帧环绕相机，始终看向地物，影像贴真实地形 | `Landmark` | Mapterhorn + Sentinel-2 cloudless 2016（约 10 米，地物至少几百米大才看得清） | 拉远，或改 `SatelliteCompare` 单年份影像缓推 |
+| 具体地物近景（大坝、桥梁、港口、名山、峡谷） | 3 逐帧环绕相机，始终看向地物，影像贴真实地形 | `Landmark` | Mapterhorn + Sentinel-2 cloudless 2016（约 10 米，地物至少几百米大才看得清）；有 `tiandituTk` 且地物在中国时自动加深一级用天地图高清影像 | 拉远，或改 `SatelliteCompare` 单年份影像缓推 |
 | 电影级地形主镜头 | 4b Blender（Cycles）预渲 + 叠字 | `BlenderFlyover` | 同上，拼成高度图与贴图 | 改 `TerrainFlyover` |
 | 同一地点多年变化 | 0 同网格真彩影像 + 划变 + 缓推 | `SatelliteCompare` | Sentinel-2 L2A（2017 起，10 m）/ Landsat C2 L2（1982 起，30 m） | 放宽云量或换年份；变化太小时缩小范围 |
 | 太空 → 地点一镜到底 | 3 MapLibre 地球投影逐帧相机；Blue Marble → Sentinel-2 cloudless 交叉淡化 | `SpaceZoom` | NASA GIBS + EOX 2016 | 也可拆成“地球 → 国家”（`GlobeRoute`/`ChinaLocator`）+ 主题镜头 |

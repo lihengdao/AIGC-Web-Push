@@ -703,6 +703,9 @@ async function main() {
   const apiBase = String(cfg.apiBase || DEFAULT_API).trim() || DEFAULT_API;
 
   const argv = process.argv.slice(2);
+  const noCoverIdx = argv.indexOf('--no-cover');
+  const allowNoCover = noCoverIdx >= 0;
+  if (allowNoCover) argv.splice(noCoverIdx, 1);
   if (argv.length < 2) {
     printUsage();
     process.exit(1);
@@ -856,9 +859,13 @@ async function main() {
     const firstLocal = sources.map((s) => resolveLocalPath(s)).find(Boolean) || '';
     const coverAssets = resolveCoverAssets({ kind: 'video', anchorPath: firstLocal });
     if (!coverAssets.coverImagePath && !coverAssets.coverHtml) {
-      console.warn(
-        '作品目录下找不到封面（cover.png / cover.html）（本次跳过封面）'
-      );
+      if (!allowNoCover) {
+        throw new Error(
+          '未找到独立封面（cover.png 或 cover.html）。视频必须先按主题单独设计封面，' +
+            '禁止静默用正片帧凑数；确要无封面推送时显式加 --no-cover。'
+        );
+      }
+      console.warn('已显式指定 --no-cover：本次推送不带封面');
     }
     const urls = await resolveMediaUrls(apiBase, openId, skillKey, sources);
     const coverFields = await buildCoverFields(
@@ -902,10 +909,18 @@ async function main() {
     imgUrls: body.imgUrls || undefined,
   });
 
+  const keyHint = (text) =>
+    /skillKey|密钥|invalid.*key|key.*invalid|未授权|unauthor/i.test(String(text || ''))
+      ? '\n提示：skillKey 无效或过期，常见原因是本人或其他设备重新扫码导致旧密钥轮换——请重新打开配置向导（https://design.pcloud.ac.cn/aigc-web-push.html）生成新配置。'
+      : '';
   try {
     const res = await postJson(apiBase, body);
     console.log('HTTP', res.status, JSON.stringify(res.body, null, 2));
-    if (!res.body || res.body.success === false) process.exit(2);
+    if (!res.body || res.body.success === false) {
+      const hint = keyHint(JSON.stringify(res.body || {}));
+      if (hint) console.error(hint);
+      process.exit(2);
+    }
     const taskId =
       res.body.taskId ||
       (res.body.results && res.body.results[0] && res.body.results[0].taskId);

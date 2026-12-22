@@ -12,6 +12,8 @@ const ink = theme.imagery;
 
 type LandmarkData = {
   target: [number, number];
+  /** Raster zoom range actually downloaded; absent in geo/ prepared before tianditu support. */
+  imageryZoom?: [number, number];
   targetGround: number;
   lift: number[];
   labels: { name: string; note?: string; coord: [number, number] }[];
@@ -55,7 +57,7 @@ export const Landmark: React.FC = () => {
     const style: StyleSpecification = {
       version: 8,
       sources: {
-        imagery: { type: "raster", tiles: [`${publicUrl("geo/imagery/tiles")}/{z}/{x}/{y}.jpg`], tileSize: 256, minzoom: 9, maxzoom: 14 },
+        imagery: { type: "raster", tiles: [`${publicUrl("geo/imagery/tiles")}/{z}/{x}/{y}.jpg`], tileSize: 256, minzoom: data.imageryZoom?.[0] ?? 9, maxzoom: data.imageryZoom?.[1] ?? 14 },
         dem: {
           type: "raster-dem",
           tiles: [`${publicUrl("geo/dem/tiles")}/{z}/{x}/{y}.webp`],

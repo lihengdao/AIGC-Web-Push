@@ -38,14 +38,16 @@
 mkdir -p <作品目录> && cp -r <geo-viz 目录>/templates/remotion-geo-starter <作品目录>/remotion
 cd <作品目录>/remotion
 npm install
-# 可选：cp credentials.example.json credentials.json，填 amapWebServiceKey → route 取数走高德（无 Key 则 OSRM）
-#    也可设环境变量 AMAP_WEB_SERVICE_KEY；取数还会尝试读取上级目录或同级 map-live/credentials.json
+# 可选：cp credentials.example.json credentials.json，填 amapWebServiceKey → route 取数走高德（无 Key 则 OSRM）；
+#    填 tiandituTk → 中国区域影像走天地图高清瓦片（更锐利、年份新；失败自动回退 EOX，无 Key 则纯 EOX）
+#    也可设环境变量 AMAP_WEB_SERVICE_KEY / TIANDITU_TK；取数按序尝试：环境变量 → 本工程/上级/map-live 的 credentials.json → 机器级 ~/.cache/geo-viz/credentials.json（配一次跨作品跨会话生效）
 # 1. 按提示词重写 film.json（禁止照抄模板示例片单）与用到的 scenes.config 节
 npm run data -- film           # 2. 只下载 film.json 用到的镜头的数据到 public/geo/，写 manifest.json；之后渲染不联网
 npm run still -- Film-Landscape  # 3. 每个镜头中段和每个转场中点各一张到 out/stills/，逐张看
 npm run check -- frames          #    静帧里的地图、影像是否满屏
 npm run render -- Film-Landscape # 4. 导出 out/Film-Landscape.mp4
-npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动、跳帧；有问题时报出镜头、时段和原因
+npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动/跳帧/停滞构图/色调突跳；有问题时报出镜头、时段和原因
+# 批量出片时注意磁盘：Remotion/Webpack 临时产物在 /tmp 与 node_modules/.cache，成片后清理作品 build/ 与系统临时目录，避免多集连发撑爆磁盘
 ```
 
 只做单个镜头时：`npm run data -- route city`（配置节名）→ `npm run still -- RouteMap-Landscape`（合成 ID = 镜头名 + 画幅）→ `npm run render -- RouteMap-Landscape`。
@@ -214,7 +216,7 @@ cd ../hf && npm run check -- --json && npm run render -- -q delivery   # 工作�
 | `flyover.smoothing/exaggeration/labels` | 控制点平滑次数（Chaikin，默认 3）；垂直夸张（默认 1）；地名标注 `{ name, note?, coord }`，镜头中段出现 |
 | `flyover.seconds` | 航拍镜头时长（默认 12 秒，`TerrainFlyover` 和 `BlenderFlyover` 共用，4–60）。镜头要在这段时间里飞完整条航线，航线越长飞得越快；取数和 `npm run check` 会按“画面底边的地面每秒移过多少个画面高度”检查，超过 0.5 就报错，并按当前配置算出三种改法：只飞关键一段、加长 `seconds`、抬高 `heightAboveGround`（参考：12 秒、俯仰 77° 时，离地 2200 米最多约 28 公里，3500 米约 39 公里）。几十上百公里的河流、公路不要一镜飞完，飞最好看的一段，全程交给 `RiverBasin`、`RouteMap` 或 `ChinaLocator` |
 | `landmark.target` | 地物中心 `[经度, 纬度]`（可写 `crs`）；相机始终看着这一点 |
-| `landmark.startDistanceKm/endDistanceKm/heading/orbitDegrees/pitch` | 相机到地物的水平距离（起、止，公里）、起始朝向（相机看过去的方位角，0 = 朝北）、全程绕转的角度、俯仰角（20–80，越大越平视）。影像最高 14 级（约 10 米），`endDistanceKm` 小于 4 时画面发软 |
+| `landmark.startDistanceKm/endDistanceKm/heading/orbitDegrees/pitch` | 相机到地物的水平距离（起、止，公里）、起始朝向（相机看过去的方位角，0 = 朝北）、全程绕转的角度、俯仰角（20–80，越大越平视）。免 Key 影像最高 14 级（约 10 米），有 `tiandituTk` 且地物在中国时自动加深到 15 级用天地图；`endDistanceKm` 小于 4 时画面发软 |
 | `landmark.exaggeration/clearance/labels` | 垂直夸张（默认 1，真实比例）；相机离地最小高度（米，取数时沿轨迹检查并自动抬高）；地名标注 `{ name, note, coord }`，从第一个开始依次出现 |
 | `solar.start/end` | 起止日期（ISO，如 `"2026-01-01"`）；行星位置按每一帧的日期计算。一年内内行星转动明显，看外行星要放长到几十年 |
 | `solar.bodies/highlight` | 要画的行星（`Mercury` `Venus` `Earth` `Mars` `Jupiter` `Saturn` `Uranus` `Neptune`）；`highlight` 的那颗画出走过的轨迹 |

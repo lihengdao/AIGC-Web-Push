@@ -14,6 +14,7 @@ import { PbfReader } from "pbf";
 import { VectorTile } from "@mapbox/vector-tile";
 import { toWgs84 } from "./lib/china-coords.mjs";
 import { amapRoute, loadAmapWebServiceKey, normalizeRouteProfile } from "./lib/amap-webservice.mjs";
+import { inChinaExtent, loadTiandituTk, looksLikeJpeg, tiandituUrl } from "./lib/imagery.mjs";
 import { zhName } from "./lib/zh-names.mjs";
 import { resolveTheme } from "./lib/theme.mjs";
 import { bboxOf, fitZoom, growBBox, planRoute, planTerrain, project, tilesForBBox, unionBBox, unproject } from "./lib/plan.mjs";
@@ -25,6 +26,8 @@ const GEO = join(PUB, "geo");
 const SHARED = (process.env.GEO_VIZ_CACHE || "").trim() || join(homedir(), ".cache", "geo-viz");
 let cacheHits = 0, cacheStores = 0;
 const cfg = JSON.parse(await readFile(join(ROOT, "scenes.config.json"), "utf8"));
+/** Tianditu tk (empty = no key): high-res China imagery, per-tile EOX fallback. */
+const TDTK = await loadTiandituTk(ROOT);
 const THEME = resolveTheme(cfg.theme);
 /** Vector basemap when route/city give no styleUrl: OpenFreeMap's dark or light style, matching the palette. */
 const BASEMAP_STYLE = `https://tiles.openfreemap.org/styles/${THEME.light ? "positron" : "dark"}`;
@@ -100,6 +103,18 @@ async function saveCached(geoPath, data) {
   await copyFile(geoPath, shared);
   cacheStores++;
 }
+/** Imagery tiles record their source in a cache sidecar so re-runs and cross-work cache hits keep honest counts. */
+async function saveSource(geoPath, src) {
+  const shared = sharedOf(geoPath);
+  if (!shared) return;
+  await mkdir(dirname(shared), { recursive: true });
+  await writeFile(shared + ".src", src);
+}
+async function readSource(geoPath) {
+  const shared = sharedOf(geoPath);
+  if (!shared) return null;
+  try { return (await readFile(shared + ".src", "utf8")).trim(); } catch { return null; }
+}
 async function get(url, { retries = 3, timeoutMs = 60_000 } = {}) {
   for (let i = 0; ; i++) {
     try {
@@ -140,6 +155,96 @@ async function downloadTiles(label, template, tiles, dir, ext, max = MAX_TILES_P
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   console.log(`  ${label}: ${done} tiles (${missing} empty/absent)`);
+}
+
+const EOX_TEMPLATE = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg";
+
+/**
+ * Satellite imagery with a keyless baseline and an optional high-res upgrade: with a tianditu `tk` every
+ * tile tries tianditu img_w first (sharper and far more recent over China, CGCS2000 aligns with WGS-84
+ * data at tile precision) and falls back to EOX Sentinel-2 2016 per tile. A run of consecutive failures
+ * (invalid key, overseas 418 block) trips a breaker and the rest go straight to EOX.
+ * Returns `{ active, tianditu, eox }` so the caller can write an honest manifest.
+ */
+async function downloadImagery(label, tiles, dir, max = MAX_TILES_PER_SOURCE) {
+  if (!TDTK) {
+    await downloadTiles(label, EOX_TEMPLATE, tiles, dir, "jpg", max);
+    return { active: false, tianditu: 0, eox: tiles.length };
+  }
+  if (tiles.length > max) {
+    throw new Error(`${label}: ${tiles.length} tiles exceeds ${max}. Shrink the area/zoom or use a regional PMTiles extract.`);
+  }
+  let done = 0, missing = 0, td = 0, eox = 0, fails = 0, breaker = false, i = 0;
+  const worker = async () => {
+    while (i < tiles.length) {
+      const t = tiles[i++];
+      const out = join(dir, `${t.z}/${t.x}/${t.y}.jpg`);
+      if (await restoreFromCache(out)) {
+        const src = await readSource(out);
+        if (src === "tianditu") td++;
+        else if (src === "eox") eox++;
+      } else {
+        let buf = null;
+        let src = null;
+        if (!breaker) {
+          try {
+            const cand = await get(tiandituUrl(TDTK, t.z, t.x, t.y, (t.x + t.y) % 8), { retries: 1, timeoutMs: 20_000 });
+            if (looksLikeJpeg(cand)) {
+              buf = cand;
+              src = "tianditu";
+              td++;
+              fails = 0;
+            } else fails++;
+          } catch {
+            fails++;
+          }
+          if (fails >= 8) {
+            breaker = true;
+            console.log("  tianditu unreachable or blocked (bad tk / overseas 418) — rest falls back to EOX");
+          }
+        }
+        if (!buf) {
+          try {
+            buf = await get(EOX_TEMPLATE.replace("{z}", t.z).replace("{x}", t.x).replace("{y}", t.y));
+            if (buf) {
+              eox++;
+              src = "eox";
+            }
+          } catch {
+            buf = null;
+          }
+        }
+        if (buf) {
+          await saveCached(out, buf);
+          if (src) await saveSource(out, src);
+        } else missing++;
+      }
+      done++;
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  console.log(`  ${label}: ${done} tiles (tianditu ${td}, eox ${eox}, empty/absent ${missing})`);
+  return { active: true, tianditu: td, eox };
+}
+
+/** Manifest entries matching what downloadImagery actually fetched (mixed sources possible). */
+function recordImagery(part, zoom, stats) {
+  if (!stats.active || stats.eox > 0) {
+    record({
+      id: `imagery-eox-s2cloudless-2016-${part}`, file: "geo/imagery/tiles/", source: EOX_TEMPLATE,
+      versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
+      attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom,
+      note: "Fair use of the free endpoint: small, one-off downloads only.",
+    });
+  }
+  if (stats.active && stats.tianditu > 0) {
+    record({
+      id: `imagery-tianditu-${part}`, file: "geo/imagery/tiles/", source: "https://t{0-7}.tianditu.gov.cn/DataServer?T=img_w",
+      versionOrDate: new Date().toISOString().slice(0, 10), license: "天地图服务条款（须署名；商用前核对当前条款）",
+      attribution: "影像来源：天地图", crs: "EPSG:3857 tiles (CGCS2000, aligns with WGS-84 at tile precision)", zoom,
+      note: `High-resolution China imagery; ${stats.tianditu} tiles this run, remainder EOX.`,
+    });
+  }
 }
 
 /**
@@ -544,7 +649,7 @@ if (want("flyover")) {
   for (const [z, km] of [[13, 8], [12, 25], [11, 60], [10, 120], [9, 200]]) {
     imgTiles.push(...tilesForBBox(padKm(box, Math.max(km, blPad)), z));
   }
-  await downloadTiles("eox s2cloudless 2016", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", imgTiles, join(GEO, "imagery/tiles"), "jpg");
+  const imgStats = await downloadImagery("imagery (flyover)", imgTiles, join(GEO, "imagery/tiles"));
 
   // Camera altitude: ground (max within ~400 m) + clearance, then a moving max and a moving average over
   // ±1 km so the camera neither clips a ridge nor bobs over every bump.
@@ -576,12 +681,7 @@ if (want("flyover")) {
   });
   await save(join(GEO, "dem/info-flyover.json"), { encoding: "terrarium", tileSize: 512, minzoom: demTop - 4, maxzoom: demTop });
   console.log(`  ground ${Math.round(Math.min(...ground))}–${Math.round(Math.max(...ground))} m, camera ${Math.round(Math.min(...alt))}–${Math.round(Math.max(...alt))} m`);
-  record({
-    id: "imagery-eox-s2cloudless-2016-flyover", file: "geo/imagery/tiles/", source: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-    versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
-    attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom: [9, 13],
-    note: "Fair use of the free endpoint: small, one-off downloads only.",
-  });
+  recordImagery("flyover", [9, 13], imgStats);
   record({
     id: "dem-mapterhorn-flyover", file: "geo/dem/tiles/", source: "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
     versionOrDate: new Date().toISOString().slice(0, 10), license: "Per upstream source; see mapterhorn.com/attribution",
@@ -605,9 +705,12 @@ if (want("landmark")) {
   const demTiles = [];
   for (const [z, k] of [[demTop, 2], [demTop - 1, 4], [demTop - 2, 8], [demTop - 3, 16], [demTop - 4, 30]]) demTiles.push(...tilesForBBox(padKm(box, d0 * k), z));
   await downloadTiles("mapterhorn (landmark)", "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp", demTiles, join(GEO, "dem/tiles"), "webp");
+  // Tianditu (when keyed and the target is in China) goes one zoom deeper where the camera is closest —
+  // its city imagery is real sub-metre data where EOX z14 is the end of its native 10 m.
+  const boost = TDTK && inChinaExtent(target) ? 1 : 0;
   const imgTiles = [];
-  for (const [z, k] of [[14, 0.8], [13, 2], [12, 4], [11, 8], [10, 16], [9, 30]]) imgTiles.push(...tilesForBBox(padKm(box, d0 * k), z));
-  await downloadTiles("eox s2cloudless 2016", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", imgTiles, join(GEO, "imagery/tiles"), "jpg");
+  for (const [z, k] of [[14 + boost, 0.8], [13 + boost, 2], [12, 4], [11, 8], [10, 16], [9, 30]]) imgTiles.push(...tilesForBBox(padKm(box, d0 * k), z));
+  const imgStats = await downloadImagery("imagery (landmark)", imgTiles, join(GEO, "imagery/tiles"));
 
   const dem = createDem(join(GEO, "dem/tiles"), demTop);
   const exag = lm.exaggeration ?? 1;
@@ -638,18 +741,14 @@ if (want("landmark")) {
   });
   await save(join(GEO, "landmark/camera.json"), {
     target,
+    imageryZoom: [9, 14 + boost],
     targetGround: Math.round(targetGround),
     lift: lift.map((v) => Math.round(v)),
     labels: (lm.labels ?? []).map((l) => ({ name: l.name, note: l.note, coord: wgs(l.coord, l.crs ?? lm.crs) })),
   });
   await save(join(GEO, "dem/info-landmark.json"), { encoding: "terrarium", tileSize: 512, minzoom: demTop - 4, maxzoom: demTop });
   console.log(`  target ground ${Math.round(targetGround / exag)} m, camera lifted up to ${Math.round(Math.max(...lift))} m for terrain`);
-  record({
-    id: "imagery-eox-s2cloudless-2016-landmark", file: "geo/imagery/tiles/", source: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-    versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
-    attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom: [9, 14],
-    note: "Fair use of the free endpoint: small, one-off downloads only.",
-  });
+  recordImagery("landmark", [9, 14 + boost], imgStats);
   record({
     id: "dem-mapterhorn-landmark", file: "geo/dem/tiles/", source: "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
     versionOrDate: new Date().toISOString().slice(0, 10), license: "Per upstream source; see mapterhorn.com/attribution",
@@ -1192,13 +1291,8 @@ if (want("space")) {
     versionOrDate: "Blue Marble Next Generation (2004 composite)", license: "Public domain (NASA); credit requested", attribution: "NASA Earth Observatory Blue Marble",
     crs: "EPSG:3857 tiles", zoom: [0, 8],
   });
-  await downloadTiles("eox s2cloudless 2016 (space)", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", [...tiles.values()], join(GEO, "imagery/tiles"), "jpg", 8000);
-  record({
-    id: "imagery-eox-s2cloudless-2016-space", file: "geo/imagery/tiles/", source: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-    versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
-    attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom: [0, maxZoom],
-    note: "Fair use of the free endpoint: small, one-off downloads only.",
-  });
+  const imgStats = await downloadImagery("imagery (space)", [...tiles.values()], join(GEO, "imagery/tiles"), 8000);
+  recordImagery("space", [0, maxZoom], imgStats);
   let outline = null;
   if (sp.outline) {
     const code = String(sp.outline);
@@ -1918,14 +2012,9 @@ if (want("layers")) {
   const zoomRange = (tiles) => [Math.min(...tiles.map((t) => t.z)), Math.max(...tiles.map((t) => t.z))];
   if (ly.basemap === "imagery" || ly.basemap === "terrain") {
     const tiles = collect((c, f) => tilesForCamera(c, Math.max(f.width, f.height), 14));
-    await downloadTiles("eox s2cloudless 2016 (layers)", "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", tiles, join(GEO, "imagery/tiles"), "jpg", 2 * MAX_TILES_PER_SOURCE);
+    const imgStats = await downloadImagery("imagery (layers)", tiles, join(GEO, "imagery/tiles"), 2 * MAX_TILES_PER_SOURCE);
     meta.imagery = zoomRange(tiles);
-    record({
-      id: "imagery-eox-s2cloudless-2016-layers", file: "geo/imagery/tiles/", source: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-      versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
-      attribution: "Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", crs: "EPSG:3857 tiles", zoom: meta.imagery,
-      note: "Fair use of the free endpoint: small, one-off downloads only.",
-    });
+    recordImagery("layers", meta.imagery, imgStats);
   }
   if (ly.basemap === "terrain") {
     const { createDem } = await import("./lib/dem.mjs");

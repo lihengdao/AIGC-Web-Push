@@ -87,7 +87,7 @@ MapLibre 设置：`interactive: false`、`fadeDuration: 0`、`pixelRatio: 1`、`
 **地标近景（`Landmark`，`scripts/lib/landmark.mjs`）**
 - 相机始终看着 `target`：水平距离从 `startDistanceKm` 按几何级数缩到 `endDistanceKm`，同时绕转 `orbitDegrees`，缓入缓出；每帧 `calculateCameraOptionsFromTo(相机, 海拔, 目标, 目标地面高)`。
 - 取数脚本沿相机轨迹查周围地面，低于 `clearance` 时抬高相机（滑动最大 + 平均，不颠簸），写入 `geo/landmark/camera.json`。
-- 影像取到 14 级（EOX 原生约 10 米），`endDistanceKm` 小于 4 时画面发软。
+- 影像默认取到 14 级（EOX 原生约 10 米），`endDistanceKm` 小于 4 时画面发软；配了 `tiandituTk` 且目标在中国时，最近两环自动加深一级（15 级，国内亚米级数据），近景推镜明显更锐利，缺失瓦片由上一级过采样补齐。
 
 **通用图层（`GeoLayers`，`scripts/lib/layers.mjs`）**
 - 相机：关键帧 `{center, zoom, pitch, bearing, at}`（`fit` 由取数脚本按画幅换算成中心和缩放），段间缓入缓出；缩放时中心按 `(2^−z0 − 2^−z)/(2^−z0 − 2^−z1)` 移动，被推近的地方在画面上不动。取数与场景共用这个函数，按每一帧的视野下载影像、地形或矢量瓦片。
