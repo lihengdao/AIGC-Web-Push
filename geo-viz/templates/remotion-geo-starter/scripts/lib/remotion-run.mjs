@@ -193,9 +193,18 @@ export const checkFilmAudio = (timeline, fps) => {
       throw new Error(`film.json "audio": ${file} lasts ${seconds.toFixed(1)} s, the film ${film.toFixed(1)} s. Mix a track that covers the whole film.`);
     }
   }
+  const probed = {};
   for (const e of timeline.sfx ?? []) {
     if (!existsSync(`public/${e.file}`)) {
       throw new Error(`film.json "sfx": public/${e.file} not found. The starter ships the neutral set in public/audio/sfx/ (see its ORIGIN.md); download anything else before rendering.`);
+    }
+    if (!(e.file in probed)) {
+      const r = spawnSync("npx", ["remotion", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", `public/${e.file}`], { encoding: "utf8" });
+      probed[e.file] = r.status === 0 ? Number(r.stdout.trim()) : 0;
+    }
+    const filmEnd = timeline.durationInFrames / fps;
+    if (probed[e.file] > 0 && e.at + probed[e.file] > filmEnd + 0.05) {
+      throw new Error(`film.json "sfx": ${e.file} starts at ${e.at}s and rings ${probed[e.file].toFixed(2)}s, past the film end (${filmEnd.toFixed(1)}s) — the tail is cut off. Move the action point earlier or pick a shorter effect.`);
     }
   }
 };
