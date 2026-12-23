@@ -243,6 +243,15 @@
 5.  旁白可以跨越多个镜头；一个镜头也可以承载连续旁白中的多个语义单元。镜头切换不必机械对应句子边界。
 6.  检查错位、漏字、重复字、时间倒置和不合理间隔，确认对齐结果准确后才能用于字幕制作。
 
+**字词级对齐工具链：** TTS 服务只给句子级或不给时间戳时，用 whisper.cpp 本地 ASR 补齐（Remotion 官方封装 `@remotion/install-whisper-cpp`，版本与工程的 remotion 对齐），不要每次临时发明对齐流程：
+
+1.  whisper.cpp 与模型装进 `$HOME/.cache/whisper-cpp` 持久目录跨作品复用，不进作品包、不进 git：`installWhisperCpp({to, version: "1.5.5"})` → `downloadWhisperModel({model, folder: to})`。
+2.  **中文旁白必须用多语言模型**（`medium` 或 `large-v3`）；`.en` 结尾的是英文专用，禁用。机器吃力可退 `small`，但错字率上升，须更仔细人工校正。
+3.  母版先转 16 kHz 单声道 wav：`ffmpeg -i 母版.mp3 -ar 16000 -ac 1 母版-16k.wav -y`。
+4.  `transcribe({inputPath, model, whisperPath: to, whisperCppVersion: "1.5.5", tokenLevelTimestamps: true})` 拿 token 级时间戳，再 `toCaptions({whisperCppOutput})` 转成字幕用的字词时间序列。
+5.  whisper 是识别不是强迫对齐：识别出的文本须与锁定文案逐句核对——**文字以锁定文案为准，时间位置以音频为准**；错字、漏字、多字按文案修正后复用其时间戳，对不上的段落重跑或手工标。
+6.  平台 TTS 本身能出字词级时间戳时优先用平台结果，whisper 只作校验或补缺。
+
 ### 5.5 旁白时间线与完整视频时间线
 
 旁白时间线记录真实语音及其时间戳；完整视频时间线在此基础上安排所有画面和声音事件。视频可以有旁白开始前的开场画面、旁白结束后的结尾画面、无旁白段落或音乐尾奏，因此完整视频时长不必等于旁白音频时长。
@@ -358,10 +367,16 @@
 ### 7.4 音效
 
 1.  分镜阶段列出需要声音反馈的动作点（接触、碰撞、机械运动、界面反馈、场景切换、关键出现或消失等）。成片须为这些点配置同步音效；无实质动作的纯旁白段不必硬堆。
-2.  音效来自音效库或用户提供素材；与画面动作对齐，因果关系清楚。
+2.  音效与画面动作对齐，因果关系清楚。
 3.  起始、持续和结束贴合对应动作，不得明显提前、滞后或无故拖尾。
 4.  不得堆叠无关音效，或用音效掩盖画面不足。
 5.  **电平起点：** 音效峰值大致比旁白对白峰低约 **6～12 dB**；须可感知，但不得压过人声、破坏配乐层次或造成刺耳峰值。
+
+**音源与落地：** 渲染时不联网，音效必须先下载成作品 `audio/sfx/` 下的本地文件再用 `staticFile()` 引用，禁止在渲染时引用在线 URL。取材顺序：
+
+1.  用户提供素材一律最优先。
+2.  首选 Remotion 官方音效库（清单与试听 <https://www.remotion.dev/sfx>，免署名，峰值已归一到 -3 dB）：文件在 `https://remotion.media/<名称>.wav`，curl 下载即用，不必装包。geo-viz 起步工程 `public/audio/sfx/` 已内置 10 个中性反馈音（`whoosh` `whip` `ding` `page-turn` `switch` `mouse-click` `shutter-modern` `shutter-old` `vine-boom` `record-scratch`），拷贝工程时自带；严肃纪实内容只用这类中性音，`bruh`、`windows-xp-error` 等迷因音仅用于明确戏谑题材，需要时按名从 CDN 补下载。
+3.  仍不够再从免署名 / CC0 源补：freesound.org（筛 CC0）、kenney.nl、soundcn.xyz、dailysounds.org。来源与许可随作品记录（manifest 或来源行）。
 
 ### 7.5 混音与声音验收
 
