@@ -98,7 +98,7 @@ const sfxEvents = timeline.sfx ?? [];
 const sfxFiles = [...new Set(sfxEvents.map((e) => e.file))];
 for (const f of sfxFiles) {
   const src = new URL(`../public/${f}`, import.meta.url);
-  if (!existsSync(src)) throw new Error(`film.json "sfx": public/${f} not found. The starter ships the neutral set in public/audio/sfx/ (see its ORIGIN.md); download anything else before exporting.`);
+  if (!existsSync(src)) throw new Error(`film.json "sfx": public/${f} not found. Download it by name from the Remotion sound library (list: https://www.remotion.dev/sfx): curl -o public/${f} https://remotion.media/${f.split("/").pop()} — before exporting.`);
   copyFileSync(src, `${root}/assets/geo/sfx-${basename(f)}`);
 }
 const manifest = new URL("../public/geo/manifest.json", import.meta.url);

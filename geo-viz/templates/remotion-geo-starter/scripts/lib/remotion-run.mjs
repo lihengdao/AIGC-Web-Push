@@ -196,7 +196,7 @@ export const checkFilmAudio = (timeline, fps) => {
   const probed = {};
   for (const e of timeline.sfx ?? []) {
     if (!existsSync(`public/${e.file}`)) {
-      throw new Error(`film.json "sfx": public/${e.file} not found. The starter ships the neutral set in public/audio/sfx/ (see its ORIGIN.md); download anything else before rendering.`);
+      throw new Error(`film.json "sfx": public/${e.file} not found. Download it by name from the Remotion sound library (list: https://www.remotion.dev/sfx): curl -o public/${e.file} https://remotion.media/${e.file.split("/").pop()} — before rendering.`);
     }
     if (!(e.file in probed)) {
       const r = spawnSync("npx", ["remotion", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", `public/${e.file}`], { encoding: "utf8" });

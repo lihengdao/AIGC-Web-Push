@@ -93,7 +93,7 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 
 | `sfx` / `shots[].sfx` | 动作点音效：`[{ "file": "audio/sfx/whoosh.wav", "at": <秒>, "volume": 0.5 }]`。影片级的 `at` 从片头算起（必填）；镜头级的 `at` 相对该镜头开头（缺省 0，即随镜头入场）。文件必须在 public/ 里存在、`at` 不得超出片长、音效余音不得越出片尾（否则被截断），违反即报错 |
 
-音效：`public/audio/sfx/` 内置 10 个免署名中性反馈音（whoosh/whip/ding/page-turn/switch/mouse-click/shutter/vine-boom/record-scratch，峰值已归一 -3 dB，出处见目录里 `ORIGIN.md`）。**不要在镜头组件里写 `<Audio>`：本工程按分段静音渲染、再用 ffmpeg 混音，组件里的音频不会进成片**——音效一律按上表写进 `film.json` 的 `sfx`，渲染时按声明时间混进音轨，HyperFrames 导出则生成对应的定时 `<audio>` 元素。电平参照旁白压低（`design-video.md` §7.4）。
+音效来自 Remotion 官方音效库（清单与试听 <https://www.remotion.dev/sfx>；免署名，峰值已归一 -3 dB）：制作准备阶段按名下载到 `public/audio/sfx/`（`curl -o public/audio/sfx/<名>.wav https://remotion.media/<名>.wav`），严肃纪实内容用 whoosh/ding/page-turn/switch/shutter 这类中性反馈音，`bruh` 等迷因音仅用于明确戏谑题材。**不要在镜头组件里写 `<Audio>`：本工程按分段静音渲染、再用 ffmpeg 混音，组件里的音频不会进成片**——音效一律按上表写进 `film.json` 的 `sfx`，渲染时按声明时间混进音轨，HyperFrames 导出则生成对应的定时 `<audio>` 元素。电平参照旁白压低（`design-video.md` §7.4）。
 
 `film.json` 在 `npm run still` / `render` / `hyperframes.mjs` 前自动检查计划规则与交付规则，不通过就报错并说明原因（`npm run check -- plan` 单独查）：
 

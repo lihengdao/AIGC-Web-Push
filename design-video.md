@@ -375,7 +375,7 @@
 **音源与落地：** 渲染时不联网，音效必须先下载成作品 `audio/sfx/` 下的本地文件再接入时间线，禁止在渲染时引用在线 URL。接入方式随工程：geo-viz 起步工程按分段静音渲染、统一 ffmpeg 混音，**组件里的 `<Audio>` 不会进成片**，音效必须写进 `film.json` 的 `sfx`（见模板 README）；其它 Remotion 工程若直接整片渲染，可正常用 `<Audio>` 按帧接入。取材顺序：
 
 1.  用户提供素材一律最优先。
-2.  首选 Remotion 官方音效库（清单与试听 <https://www.remotion.dev/sfx>，免署名，峰值已归一到 -3 dB）：文件在 `https://remotion.media/<名称>.wav`，curl 下载即用，不必装包。geo-viz 起步工程 `public/audio/sfx/` 已内置 10 个中性反馈音（`whoosh` `whip` `ding` `page-turn` `switch` `mouse-click` `shutter-modern` `shutter-old` `vine-boom` `record-scratch`），拷贝工程时自带；严肃纪实内容只用这类中性音，`bruh`、`windows-xp-error` 等迷因音仅用于明确戏谑题材，需要时按名从 CDN 补下载。
+2.  首选 Remotion 官方音效库（清单与试听 <https://www.remotion.dev/sfx>，免署名，峰值已归一到 -3 dB）：文件在 `https://remotion.media/<名称>.wav`，制作准备阶段按名 curl 下载即用，不必装包；库会持续扩充，用前查清单。严肃纪实内容只用 `whoosh` `ding` `page-turn` `switch` `shutter` 这类中性反馈音，`bruh`、`windows-xp-error` 等迷因音仅用于明确戏谑题材。
 3.  仍不够再从免署名 / CC0 源补：freesound.org（筛 CC0）、kenney.nl、soundcn.xyz、dailysounds.org。来源与许可随作品记录（manifest 或来源行）。
 
 ### 7.5 混音与声音验收
