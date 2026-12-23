@@ -248,7 +248,7 @@
 1.  whisper.cpp 与模型装进 `$HOME/.cache/whisper-cpp` 持久目录跨作品复用，不进作品包、不进 git：`installWhisperCpp({to, version: "1.5.5"})` → `downloadWhisperModel({model, folder: to})`。
 2.  **中文旁白必须用多语言模型**（`medium` 或 `large-v3`）；`.en` 结尾的是英文专用，禁用。机器吃力可退 `small`，但错字率上升，须更仔细人工校正。
 3.  母版先转 16 kHz 单声道 wav：`ffmpeg -i 母版.mp3 -ar 16000 -ac 1 母版-16k.wav -y`。
-4.  `transcribe({inputPath, model, whisperPath: to, whisperCppVersion: "1.5.5", tokenLevelTimestamps: true})` 拿 token 级时间戳，再 `toCaptions({whisperCppOutput})` 转成字幕用的字词时间序列。
+4.  `transcribe({inputPath, model, whisperPath: to, whisperCppVersion: "1.5.5", tokenLevelTimestamps: true, language: "zh"})` 拿 token 级时间戳，再 `toCaptions({whisperCppOutput})` 转成字幕用的字词时间序列。**`language` 必须显式传 `"zh"`**——实测不传时中文旁白会被当成翻译任务输出成英文，对齐文本全错；输入必须先转 16 kHz wav（`transcribe` 只接受 wav）。
 5.  whisper 是识别不是强迫对齐：识别出的文本须与锁定文案逐句核对——**文字以锁定文案为准，时间位置以音频为准**；错字、漏字、多字按文案修正后复用其时间戳，对不上的段落重跑或手工标。
 6.  平台 TTS 本身能出字词级时间戳时优先用平台结果，whisper 只作校验或补缺。
 
@@ -372,7 +372,7 @@
 4.  不得堆叠无关音效，或用音效掩盖画面不足。
 5.  **电平起点：** 音效峰值大致比旁白对白峰低约 **6～12 dB**；须可感知，但不得压过人声、破坏配乐层次或造成刺耳峰值。
 
-**音源与落地：** 渲染时不联网，音效必须先下载成作品 `audio/sfx/` 下的本地文件再用 `staticFile()` 引用，禁止在渲染时引用在线 URL。取材顺序：
+**音源与落地：** 渲染时不联网，音效必须先下载成作品 `audio/sfx/` 下的本地文件再接入时间线，禁止在渲染时引用在线 URL。接入方式随工程：geo-viz 起步工程按分段静音渲染、统一 ffmpeg 混音，**组件里的 `<Audio>` 不会进成片**，音效必须写进 `film.json` 的 `sfx`（见模板 README）；其它 Remotion 工程若直接整片渲染，可正常用 `<Audio>` 按帧接入。取材顺序：
 
 1.  用户提供素材一律最优先。
 2.  首选 Remotion 官方音效库（清单与试听 <https://www.remotion.dev/sfx>，免署名，峰值已归一到 -3 dB）：文件在 `https://remotion.media/<名称>.wav`，curl 下载即用，不必装包。geo-viz 起步工程 `public/audio/sfx/` 已内置 10 个中性反馈音（`whoosh` `whip` `ding` `page-turn` `switch` `mouse-click` `shutter-modern` `shutter-old` `vine-boom` `record-scratch`），拷贝工程时自带；严肃纪实内容只用这类中性音，`bruh`、`windows-xp-error` 等迷因音仅用于明确戏谑题材，需要时按名从 CDN 补下载。

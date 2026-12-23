@@ -93,8 +93,8 @@ function cameraScale(c) {
  * @param {{id: string, seconds: number}[]} sceneList
  */
 export function filmTimeline(film, sceneList) {
-  const unknown = Object.keys(film).filter((k) => !["transition", "fadeOut", "audio", "credits", "shots", "waive"].includes(k));
-  if (unknown.length) throw new Error(`film.json: unknown field ${unknown.map((k) => `"${k}"`).join(", ")}. Allowed: transition fadeOut audio credits shots waive`);
+  const unknown = Object.keys(film).filter((k) => !["transition", "fadeOut", "audio", "sfx", "credits", "shots", "waive"].includes(k));
+  if (unknown.length) throw new Error(`film.json: unknown field ${unknown.map((k) => `"${k}"`).join(", ")}. Allowed: transition fadeOut audio sfx credits shots waive`);
   const credits = film.credits ?? "end";
   if (!["end", "shots"].includes(credits)) throw new Error(`film.json "credits": "end" (sources on the closing card) or "shots" (a source line under every shot)`);
   for (const [k, v] of Object.entries(film.waive ?? {})) {
@@ -145,7 +145,7 @@ export function filmTimeline(film, sceneList) {
       if (!(shot.task in TASKS)) throw new Error(`${where}: "task" — what this shot tells, one of: ${Object.entries(TASKS).map(([k, v]) => `${k} (${v})`).join(", ")}`);
       if (typeof shot.beat !== "string" || shot.beat.trim().length < 4) throw new Error(`${where}: "beat" — the part of the story this shot carries, in a sentence (e.g. the narration it plays under)`);
     }
-    const fields = shot.card ? ["card", "transition"] : ["scene", "task", "beat", "transition", "title", "subtitle", "titles"];
+    const fields = shot.card ? ["card", "transition", "sfx"] : ["scene", "task", "beat", "transition", "title", "subtitle", "titles", "sfx"];
     const extra = Object.keys(shot).filter((k) => !fields.includes(k));
     if (extra.length) {
       throw new Error(`${where}: unknown field ${extra.map((k) => `"${k}"`).join(", ")}. Allowed: ${fields.join(" ")}. A scene's length is its "seconds" in src/scene-list.json (a flight's: "seconds" in its config section).`);
@@ -170,6 +170,14 @@ export function filmTimeline(film, sceneList) {
     throw new Error(`film.json: the sources go on the closing card ("credits": "end"), so the last shot must be a card. Add one, or set "credits": "shots" to keep a source line under every shot.`);
   }
   const fadeOut = Math.round((film.fadeOut ?? 1) * FPS);
+  const sfx = [];
+  collectSfx(film.sfx, 0, 'film.json "sfx"', true, sfx);
+  for (const s of shots) collectSfx(s.shot.sfx, s.from / FPS, `film.json shots[${s.index}].sfx`, false, sfx);
+  const filmSeconds = end / FPS;
+  for (const e of sfx) {
+    if (e.at >= filmSeconds) throw new Error(`film.json "sfx": ${e.file} at ${e.at}s starts after the film ends (${filmSeconds.toFixed(1)}s). Action points must land inside the film.`);
+  }
+  sfx.sort((a, b) => a.at - b.at);
   return {
     shots,
     credits,
@@ -177,8 +185,33 @@ export function filmTimeline(film, sceneList) {
     durationInFrames: end,
     fadeOut: Math.min(fadeOut, Math.floor(shots[shots.length - 1].duration / 3)),
     audio: filmAudio(film.audio),
+    sfx,
     audioFadeOut: Math.round(AUDIO_FADE_OUT * FPS),
   };
+}
+
+/**
+ * Sound effects at action points. Film level: [{ file, at, volume? }] with `at` in seconds from the film start (required).
+ * Shot level: same, but `at` is relative to the shot's own start and defaults to 0. Compiled here to absolute seconds.
+ * The film renders muted and every track is mixed in afterwards, so <Audio> inside scenes never reaches the output:
+ * sfx must be declared here, not in components.
+ */
+function collectSfx(list, base, where, filmLevel, out) {
+  if (list === undefined || list === null) return;
+  if (!Array.isArray(list)) throw new Error(`${where}: write an array of { "file": "audio/sfx/<name>.wav", "at": <seconds>, "volume": 0.5 }`);
+  list.forEach((e, j) => {
+    const w = `${where}[${j}]`;
+    if (!e || typeof e !== "object" || Array.isArray(e)) throw new Error(`${w}: write { "file": "audio/sfx/<name>.wav", "at": <seconds> }`);
+    const extra = Object.keys(e).filter((k) => !["file", "at", "volume"].includes(k));
+    if (extra.length) throw new Error(`${w}: unknown field ${extra.map((k) => `"${k}"`).join(", ")}. Allowed: file at volume`);
+    if (typeof e.file !== "string" || !e.file.trim()) throw new Error(`${w}.file: a file in public/, e.g. "audio/sfx/whoosh.wav"`);
+    const at = e.at ?? (filmLevel ? null : 0);
+    if (at === null) throw new Error(`${w}.at: seconds from the film start (required at film level)`);
+    if (typeof at !== "number" || !(at >= 0)) throw new Error(`${w}.at: seconds, 0 or more`);
+    const volume = e.volume ?? 0.5;
+    if (typeof volume !== "number" || volume <= 0 || volume > 1) throw new Error(`${w}.volume: between 0 and 1; the library peaks at -3 dB, so keep it low enough to sit under the narration (design-video.md §7.4)`);
+    out.push({ file: e.file.replace(/^\/?(public\/)?/, ""), at: base + at, volume });
+  });
 }
 
 /** Scales a shot can show, coarse → fine; src/scene-list.json gives each scene its range as [coarsest, finest]. */

@@ -22,7 +22,8 @@ const jobs = ids.map((id) => {
   const scene = id.split("-")[0];
   if (scene === "Film") {
     const audio = timeline.audio && { file: `public/${timeline.audio.file}`, volume: timeline.audio.volume, fadeOut: timeline.audioFadeOut / FPS };
-    return { id, out: `out/${id}.mp4`, frames: timeline.durationInFrames, fps: FPS, audio };
+    const sfx = (timeline.sfx ?? []).map((e) => ({ ...e, file: `public/${e.file}` }));
+    return { id, out: `out/${id}.mp4`, frames: timeline.durationInFrames, fps: FPS, audio, sfx };
   }
   const s = sceneList.find((x) => x.id === scene);
   if (!s) throw new Error(`No composition "${id}". Use Film-<format> or <Scene>-<format>, e.g. RouteMap-Landscape.`);

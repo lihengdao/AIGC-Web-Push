@@ -143,13 +143,30 @@ export const renderVideos = async (jobs, onDone = () => {}) => {
     for (const p of s.parts) if (p.gl !== s.gl) p.gl = await remotion("render", [s.job.id, p.file, `--frames=${p.from}-${p.to}`, "--muted", ...(s.job.args ?? [])]);
     // Written beside the target and renamed, so an interrupted run never leaves a truncated video for --reuse.
     const part = `${s.job.out}.part.mp4`;
-    const video = s.job.audio ? `${tmp}/${state.indexOf(s)}-video.mp4` : part;
+    const sfx = s.job.sfx ?? [];
+    const hasAudio = s.job.audio || sfx.length;
+    const video = hasAudio ? `${tmp}/${state.indexOf(s)}-video.mp4` : part;
     await ffmpeg(["-f", "concat", "-safe", "0", "-i", list, "-c", "copy", "-movflags", "+faststart", video]);
     const a = s.job.audio;
-    if (a) {
+    if (hasAudio) {
       const seconds = s.job.frames / s.job.fps;
-      const gain = `${a.volume ?? 1}*clip((${seconds}-t)/${Math.max(a.fadeOut, 1e-3)},0,1)`;
-      await ffmpeg(["-i", video, "-i", a.file, "-map", "0:v", "-map", "1:a", "-t", String(seconds), "-af", `volume='${gain}':eval=frame`, "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", part]);
+      const inputs = ["-i", video];
+      const chains = [];
+      const mixIns = [];
+      if (a) {
+        inputs.push("-i", a.file);
+        const gain = `${a.volume ?? 1}*clip((${seconds}-t)/${Math.max(a.fadeOut, 1e-3)},0,1)`;
+        chains.push(`[${mixIns.length + 1}:a]volume='${gain}':eval=frame[bg]`);
+        mixIns.push("[bg]");
+      }
+      sfx.forEach((e, k) => {
+        inputs.push("-i", e.file);
+        const delay = Math.max(0, Math.round(e.at * 1000));
+        chains.push(`[${mixIns.length + 1}:a]adelay=${delay}|${delay},volume=${e.volume}[sfx${k}]`);
+        mixIns.push(`[sfx${k}]`);
+      });
+      const mix = mixIns.length === 1 ? `${mixIns[0]}anull[mix]` : `${mixIns.join("")}amix=inputs=${mixIns.length}:normalize=0[mix]`;
+      await ffmpeg([...inputs, "-map", "0:v", "-map", "[mix]", "-t", String(seconds), "-filter_complex", [...chains, mix].join(";"), "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", part]);
     }
     renameSync(part, s.job.out);
     onDone(s.job, s.gl);
@@ -165,14 +182,20 @@ export const renderVideos = async (jobs, onDone = () => {}) => {
 
 /** Throw unless the film's sound track exists in public/ and lasts the whole film. */
 export const checkFilmAudio = (timeline, fps) => {
-  if (!timeline.audio) return;
-  const file = `public/${timeline.audio.file}`;
-  if (!existsSync(file)) throw new Error(`film.json "audio": ${file} not found. Put the mixed track in public/audio/.`);
-  const r = spawnSync("npx", ["remotion", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" });
-  if (r.status !== 0) throw new Error(`film.json "audio": ffprobe could not read ${file}: ${r.stderr.trim()}`);
-  const seconds = Number(r.stdout.trim());
-  const film = timeline.durationInFrames / fps;
-  if (!(seconds >= film - 0.05)) {
-    throw new Error(`film.json "audio": ${file} lasts ${seconds.toFixed(1)} s, the film ${film.toFixed(1)} s. Mix a track that covers the whole film.`);
+  if (timeline.audio) {
+    const file = `public/${timeline.audio.file}`;
+    if (!existsSync(file)) throw new Error(`film.json "audio": ${file} not found. Put the mixed track in public/audio/.`);
+    const r = spawnSync("npx", ["remotion", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`film.json "audio": ffprobe could not read ${file}: ${r.stderr.trim()}`);
+    const seconds = Number(r.stdout.trim());
+    const film = timeline.durationInFrames / fps;
+    if (!(seconds >= film - 0.05)) {
+      throw new Error(`film.json "audio": ${file} lasts ${seconds.toFixed(1)} s, the film ${film.toFixed(1)} s. Mix a track that covers the whole film.`);
+    }
+  }
+  for (const e of timeline.sfx ?? []) {
+    if (!existsSync(`public/${e.file}`)) {
+      throw new Error(`film.json "sfx": public/${e.file} not found. The starter ships the neutral set in public/audio/sfx/ (see its ORIGIN.md); download anything else before rendering.`);
+    }
   }
 };

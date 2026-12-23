@@ -91,7 +91,9 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 | `waive` | 免检某条计划规则（见下）：`{ "realism": "用户只要数据图" }`，理由至少 4 个字；只在用户明确要求或题材确实用不上时写 |
 | `audio` | 整片的成品音轨（配乐，或配乐混好旁白），放在 `public/audio/`：`"audio/music.mp3"` 或 `{ "file": "audio/music.mp3", "volume": 0.8 }`。必须覆盖全片（短了渲染前报错），最后 1.5 秒自动淡出；Remotion 成片和 HyperFrames 导出都带上它 |
 
-音效：`public/audio/sfx/` 内置 10 个免署名中性反馈音（whoosh/whip/ding/page-turn/switch/mouse-click/shutter/vine-boom/record-scratch，峰值已归一 -3 dB，出处见目录里 `ORIGIN.md`）；镜头动作点需要音效时用 `<Audio src={staticFile("audio/sfx/<名>.wav")} />` 按帧接入并参照旁白压电平，规则见 `design-video.md` §7.4。
+| `sfx` / `shots[].sfx` | 动作点音效：`[{ "file": "audio/sfx/whoosh.wav", "at": <秒>, "volume": 0.5 }]`。影片级的 `at` 从片头算起（必填）；镜头级的 `at` 相对该镜头开头（缺省 0，即随镜头入场）。文件必须在 public/ 里存在、`at` 不得超出片长，违反即报错 |
+
+音效：`public/audio/sfx/` 内置 10 个免署名中性反馈音（whoosh/whip/ding/page-turn/switch/mouse-click/shutter/vine-boom/record-scratch，峰值已归一 -3 dB，出处见目录里 `ORIGIN.md`）。**不要在镜头组件里写 `<Audio>`：本工程按分段静音渲染、再用 ffmpeg 混音，组件里的音频不会进成片**——音效一律按上表写进 `film.json` 的 `sfx`，渲染时按声明时间混进音轨，HyperFrames 导出则生成对应的定时 `<audio>` 元素。电平参照旁白压低（`design-video.md` §7.4）。
 
 `film.json` 在 `npm run still` / `render` / `hyperframes.mjs` 前自动检查计划规则与交付规则，不通过就报错并说明原因（`npm run check -- plan` 单独查）：
 
