@@ -252,9 +252,7 @@ function resolveCoverHtmlForVideo(mediaPath) {
   const parent = path.dirname(dir);
   return readFirstExistingFile([
     path.join(dir, 'cover.html'),
-    path.join(dir, 'video_cover.html'),
     path.join(parent, 'cover.html'),
-    path.join(parent, 'video_cover.html'),
   ]);
 }
 
@@ -340,7 +338,7 @@ function parseMediaSourcesArg(arg) {
 
 function parseCsvIds(raw) {
   return String(raw || '')
-    .split(/[,，\s]+/)
+    .split(/[,，]/)
     .map((s) => s.trim())
     .filter(Boolean);
 }

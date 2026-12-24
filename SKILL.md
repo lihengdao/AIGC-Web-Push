@@ -2,7 +2,7 @@
 name: aigc-web-push · AI内容生成与全网推送
 slug: aigc-web-push
 displayName: aigc-web-push · AI内容生成与全网推送
-version: 3.9.0
+version: 3.9.1
 summary: AI 生成文章/图文/视频，并推送到微信公众号或云电脑全网发布
 license: MIT
 description: 支持通过 AI 生成文章、图文卡片与视频，并推送到微信公众号（无需泄露公众号 Secret，无需配置 IP 白名单）或经由云电脑推送至全球任意站点；兼容其它技能产出的文章、图片与视频。
@@ -10,7 +10,7 @@ description: 支持通过 AI 生成文章、图文卡片与视频，并推送到
 
 # aigc-web-push · AI内容生成与全网推送
 
-**版本 3.9.0**
+**版本 3.9.1**
 
 ## 文件路径与作用
 
@@ -30,6 +30,8 @@ description: 支持通过 AI 生成文章、图文卡片与视频，并推送到
 | **push.js** | 同上 | 统一推送入口（公众号 / 云电脑） |
 | **push-to-wechat-mp.js** | 同上 | 公众号推送实现 |
 | **push-to-cloud.js** | 同上 | 云电脑推送实现（本地媒体上传、按名解析目标） |
+| **README.md** | 同上 | 面向人类的简介与快速开始 |
+| **integrations/cursor-service/** | 同上 | 维护者专用：把 `geo-viz/` 镜像到 Cursor Service 的可选同步脚本（含 `rsync --delete`，日常使用无需运行） |
 
 ---
 
@@ -54,9 +56,9 @@ works/<YYYYMMDD>-<短主题>/
 
 ```text
 works/20261117-gugong-ye-you/
-  main.html
-  main_cover.html      # 可选；与主 HTML 同目录，主文件名 + _cover.html
-  cover.png            # 可选封面图（有则优先于 HTML）
+  gugong-ye-you.html        # 主 HTML：主题相关名，不用 main 这类通用名
+  gugong-ye-you_cover.html  # 可选；与主 HTML 同目录，主文件名 + _cover.html
+  cover.png                 # 可选封面图（有则优先于 HTML）
 ```
 
 **视频：**
@@ -172,10 +174,10 @@ https://github.com/lihengdao/AIGC-Web-Push/issues/new
 ### 文章 / 贴图（HTML）
 
 1. 阅读 `design.md`；文本文章按 `Humanizer-zh.md`（中文）或 `Humanizer.md`（英文）去 AI 味。
-2. 在作品目录生成 `main.html`（文件名可自定）：
+2. 在作品目录生成 `<主题>.html`（主题相关的简短拼音/英文名，与目录主题呼应；不用 `main` 这类无辨识度通用名）：
    - **文章**：默认宽度 677px
    - **贴图**：默认宽度 375px，固定分页比例（默认 3:4）；同作品内所有 `.pagination` 高度一致。推公众号时后台会把 HTML 转成图片。
-3. 无内嵌图片时，按 `design.md`「封面 HTML」在**同一作品目录**生成 `main_cover.html`（主文件名 + `_cover.html`）；若已有封面图，文件名固定为 `cover.png`（有则优先）。
+3. 无内嵌图片时，按 `design.md`「封面 HTML」在**同一作品目录**生成 `<主文件名>_cover.html`（如 `gugong-ye-you_cover.html`）；若已有封面图，文件名固定为 `cover.png`（有则优先）。
 
 贴图版式取向见 `design.md`「版式取向」。同主题的文章/贴图与短视频可复用同一作品目录的素材与封面，不必分建多套目录。
 
@@ -187,7 +189,7 @@ https://github.com/lihengdao/AIGC-Web-Push/issues/new
 
 1. **作品目录** — `works/<日期>-<主题>/`；工程、音频、成片均在此，禁止写入技能根目录。成片路径：`out/<主题>.mp4`。
 
-2. **画面与素材** — 按 `design-video.md` §3.2 **分层选用**：图表、原理、界面动效、地图标注**必须程序化**（Remotion / SVG / Canvas / CSS / R3F 等）；写实建筑、地标、自然风光、人文历史等代码难表现质感的对象，可用**用户授权/可商用实景素材**或**高质感 AI 生图**（配缓慢推拉与程序化标注合成；严禁 AI 生成视频填镜头）。三条红线：严禁冒充真实卫星影像/行政边界/历史记录；入片前逐张过眼核验（无畸形、无水印、无乱码）；全片色调统一。除此之外不得擅自采集网络图片或库存视频。仍无法表达时按 §3.2 换画法、换讲法或收窄，并完成完整成片。
+2. **画面与素材** — 按 `design-video.md` §3.2 **分层选用**：图表、原理、界面动效、地图标注**必须程序化**（Remotion / SVG / Canvas / CSS / R3F 等）；写实建筑、地标、自然风光、人文历史等代码难表现质感的对象，可用**用户授权/可商用实景素材**或**高质感 AI 生图 / 视频**（按成片效果选用；**严禁整片交由 AI 视频生成**——程序化叙事画面仍为主体，核心信息表达不由 AI 视频承担，详见 `design-video.md` §3.2）。三条红线：严禁冒充真实卫星影像/行政边界/历史记录；入片前逐一过眼核验（图像逐张、视频逐段；无畸形、无伪影、无水印、无乱码）；全片色调统一。除此之外不得擅自采集网络图片或库存视频。仍无法表达时按 §3.2 换画法、换讲法或收窄，并完成完整成片。
    - **地理白名单：** 按 `geo-viz/` 做程序化地图（非库存 B-roll）。**按提示词智能选路径与镜头**（点名照做）：无 Key → 本地；仅 Web 服务 Key → 本地+高德路径；Web 端 Key+安全密钥且要真高德推镜（路线/关键帧/楼块）→ 在线（否则有 Web 端 Key 也可本地）。禁止 AI 假卫星/假地形。见 `geo-viz/SKILL.md`。
 
 3. **结构开合与正文（写稿或分镜前完成）** — 全片须有 **建立 → 展开 → 收束**（有旁白落在文案；无旁白落在画面段落）。建立给出观看理由或主题锚定；展开递进，禁止开场即散点罗列；收束闭合，禁止突然中断。有旁白时：先完成完整文案再配音；按 `design-video.md` §2.2 **依内容**选定主叙事结构，不得为套模型而硬套；旁白速率固定 **1.0**，禁止为卡点或时长变速（§5.3）。旁白与字幕只写主题内容，遵守 §6.5（禁止制作元话术）。事实不足则降低断言强度，不得编造。用户未要求逐步确认时自主推进到成片。
@@ -251,15 +253,15 @@ node push.js cloud - resolve article "示例环境名" environment
 cd aigc-web-push
 
 # 公众号 · HTML（- = 默认号；也可用名称或 AppID）
-node push.js wechat - html ../works/20261117-demo/main.html
-node push.js wechat "我的订阅号" html ../works/20261117-demo/main.html
+node push.js wechat - html ../works/20261117-demo/demo.html
+node push.js wechat "我的订阅号" html ../works/20261117-demo/demo.html
 
 # 公众号 · 图片 URL（第 4 参为描述 / 图说）
 node push.js wechat - img '["https://cdn.example.com/1.png"]' "标题" "描述"
 
 # 云电脑 · HTML（标题←title，描述←meta description）
-node push.js cloud - html ../works/20261117-demo/main.html article draft
-node push.js cloud - html ../works/20261117-demo/main.html article draft account "官网账号"
+node push.js cloud - html ../works/20261117-demo/demo.html article draft
+node push.js cloud - html ../works/20261117-demo/demo.html article draft account "官网账号"
 
 # 云电脑 · 本地图（可选描述）
 node push.js cloud - img ../works/20261117-demo/poster.png "标题" "描述" draft

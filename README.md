@@ -1,6 +1,6 @@
 # aigc-web-push · AI内容生成与全网推送
 
-**版本 3.9.0**
+**版本 3.9.1**
 
 支持通过 AI 生成文章、图文卡片与视频，并推送到微信公众号或经由云电脑推送至全球任意站点。
 
@@ -25,8 +25,8 @@
 
 ```text
 works/20261117-demo/
-  main.html
-  main_cover.html          # 可选
+  demo.html                # 主题相关名，不用 main 这类通用名
+  demo_cover.html          # 可选
   cover.png                # 可选封面图（有则优先）
 
 works/20261117-gugong-ye-you/
@@ -42,9 +42,9 @@ works/20261117-gugong-ye-you/
 
 ```bash
 cd aigc-web-push
-node push.js wechat - html ../works/20261117-demo/main.html
-node push.js wechat "我的订阅号" html ../works/20261117-demo/main.html
-node push.js cloud - html ../works/20261117-demo/main.html article draft
+node push.js wechat - html ../works/20261117-demo/demo.html
+node push.js wechat "我的订阅号" html ../works/20261117-demo/demo.html
+node push.js cloud - html ../works/20261117-demo/demo.html article draft
 node push.js cloud - video ../works/20261117-gugong-ye-you/out/gugong-ye-you.mp4 "故宫夜游指南" "三条路线带你逛亮灯后的故宫。" draft account "抖音主号"
 node push.js cloud - list-targets video
 node push.js cloud - resolve video "抖音主号" account
