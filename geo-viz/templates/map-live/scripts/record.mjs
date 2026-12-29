@@ -227,6 +227,7 @@ async function main() {
             baseRender: window.__baseRender || document.body.dataset.baseRender || null,
             zoomEnable: window.__amap && window.__amap.getStatus && window.__amap.getStatus().zoomEnable,
             duration: typeof window.__getDuration === 'function' ? window.__getDuration() : null,
+            timeline: window.__mapLive && window.__mapLive.getTimeline ? window.__mapLive.getTimeline() : null,
             meta: window.__nativeMeta || null,
             ms: Date.now() - t0,
           };
@@ -457,7 +458,7 @@ async function main() {
   );
   fs.writeFileSync(
     path.join(OUT_DIR, "map-live-record.json"),
-    JSON.stringify({ at: new Date().toISOString(), url: MAP_URL, summary }, null, 2)
+    JSON.stringify({ at: new Date().toISOString(), url: MAP_URL, summary, timeline: rv.timeline || null }, null, 2)
   );
 
   try {

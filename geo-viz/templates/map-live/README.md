@@ -28,7 +28,7 @@ npm run serve    # 终端 1
 npm run record   # 终端 2 → ../raw/map-live.mp4
 ```
 
-预览：`http://127.0.0.1:8765/?clean=1`（锁皮肤 `?skin=building3d`）。正式底片用 `npm run record`（`?clean=1&nopreview=1`，不跑预览 rAF）。
+预览：`http://127.0.0.1:8765/?clean=1`（锁皮肤 `?skin=building3d`）。正式底片用 `npm run record`（`?clean=1&nopreview=1`，不跑预览 rAF）；录制同时写 `../raw/map-live-record.json`，其中皮肤时间轴供 wrap 的 `grade.applyToSkins` 精确分段，不要删除。
 
 `npm run serve` 默认只绑 `127.0.0.1`。可选：`amapWebServiceKey` 仅供 Node prepare 预取路径/途经点，**不会**写入浏览器 runtime。
 
@@ -46,6 +46,8 @@ npm run record   # 终端 2 → ../raw/map-live.mp4
 | 必须上北下南 | `"headingMode": "north"`；默认 `auto` |
 | 步行 / 骑行 | `"travelMode": "walking"` / `"riding"`（仅路线模式） |
 | 路况 | `"traffic": true` |
+| 卫星图要路网注记 | `"roadNet": true`（默认关闭） |
+| 矢量底图要 POI | `"poi": true`（默认关闭） |
 | 途经点 | `"stops": [{ "name": "…", "address": "…" }]` |
 | 字小 | 提高关键帧 / 分镜 zoom，不要改画幅 |
 

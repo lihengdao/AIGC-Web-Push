@@ -44,6 +44,22 @@ function warnVideoResolution(srcAbs) {
   }
 }
 
+function readSkinTimeline(videoAbs) {
+  const recordPath = path.join(path.dirname(videoAbs), "map-live-record.json");
+  if (!fs.existsSync(recordPath)) return null;
+  try {
+    const record = JSON.parse(fs.readFileSync(recordPath, "utf8"));
+    if (!Array.isArray(record.timeline)) return null;
+    const timeline = record.timeline
+      .filter((k) => k && Number.isFinite(Number(k.t)))
+      .map((k) => ({ t: Number(k.t), skin: typeof k.skin === "string" ? k.skin : "plane" }))
+      .sort((a, b) => a.t - b.t);
+    return timeline.length ? timeline : null;
+  } catch {
+    return null;
+  }
+}
+
 function copyAs(srcRel, destName) {
   if (!srcRel) return false;
   const src = path.resolve(root, srcRel);
@@ -77,9 +93,20 @@ if (usingRealWrap) {
   if (wrap.music) copyAs(wrap.music, "music" + musicExt);
 }
 
+const runtime = { ...wrap };
+const videoAbs = path.resolve(root, wrap.video);
+const skinTimeline = readSkinTimeline(videoAbs);
+const needsSkinTimeline = wrap.grade && !Array.isArray(wrap.grade) && Array.isArray(wrap.grade.applyToSkins);
+if (skinTimeline) runtime.skinTimeline = skinTimeline;
+else delete runtime.skinTimeline;
+if (usingRealWrap && needsSkinTimeline && !skinTimeline) {
+  console.error("prepare-public failed: grade.applyToSkins 需要底片旁的 map-live-record.json（由 map-live npm run record 生成）");
+  process.exit(1);
+}
+
 fs.writeFileSync(
   path.join(root, "src/wrap.runtime.json"),
-  JSON.stringify(wrap, null, 2) + "\n",
+  JSON.stringify(runtime, null, 2) + "\n",
   "utf8"
 );
 console.log("wrote src/wrap.runtime.json");

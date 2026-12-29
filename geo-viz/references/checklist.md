@@ -39,13 +39,14 @@
 - [ ] 地图、影像、地球、三维地形铺满画面，没有装进卡片或圆角框；无黑块、缺瓦、闪烁、抖动、文字重排；标签不重叠、不出画、不压在路线/河道上。
 - [ ] 航拍：相机不穿山，看得到天际线；速度像航拍而不是快进（长航线只飞关键一段）。Blender / 地形板的边缘不得进入画面（直角切边、板外黑/灰空白都不合格）；露边就加大边距或改相机后重取数重渲，不得交付。
 - [ ] 太空俯冲：全程无黑块，Blue Marble 与 Sentinel-2 交接处无跳变，落地不糊。
+- [ ] 卫星 / 影像镜头已按本片代表帧完成校色，且与全片视觉风格统一：绿色偏色已中和，无过重“浮雕感”或明显抢戏的镶嵌条带 / 混源接缝；路线、边界、标签在最终画面中可读（本地分层时位于调色层之上；在线底片烘入覆盖物时调色后仍可辨）。
 - [ ] 卫星对比：各年份地物对齐，分界线两侧年份角标正确。
 - [ ] 画幅符合要求；署名完整且排版干净：成片片尾卡用 ≤ 4 行短分类来源（已去重合并），不与片名、副标题、字幕重叠；使用 DataV 等边界的地图镜头，画面上仍要保留「示意图，非标准地图」；单个镜头出片时来源行在画面上。
 
 ## 在线渲染
 
 - [ ] `map-live`：`npm run check` 通过（含 **quality** 段：theme/smooth/clarity/self-check）；建议再跑 `npm run doctor`；`pace: fast` 仅预览且 `preview: true`。
-- [ ] **关键帧时间轴**：预览与交片同一时间轴/`applyAt`；交片经 `__renderAt`（+settle）；`forceWebGL` 且 `baseRender=w`；`zoomEnable:true`；线性立即设镜头（无 damp 双轨）。
+- [ ] **关键帧时间轴**：预览与交片同一时间轴/`applyAt`；交片经 `__renderAt`（+settle）；`forceWebGL` 且 `baseRender=w`；`zoomEnable:true`；线性立即设镜头。
 - [ ] brief：通用片写 `timeline`；A→B 可用 `from`/`to`（烘焙成 timeline）。按本片叙事选 skin（勿照抄默认四段）；切换无闪黑。
 - [ ] 时长：对 quality「偏紧/偏赶」警告择一处理（减镜 / 调 weight / 拉大 `t`·`holdSec` / **接受用户指定时长**）；`headingMode` 全景段上北下南（除非故意 follow）。`smooth` 只影响路线烘焙。
 - [ ] `npm run serve` + `npm run record` → `raw/map-live.mp4`；summary：`zoomMismatchFrames=0`、`duplicateFramesWhileCameraMoving=0`、`freezeFrameUsed=false`（可选看 `actualZoomDirectionReversals`）；无 HUD；时长与 brief 相符；视口跟 `recWidth`/`recHeight` 或 W/H；wrap 与底片 ffprobe 对齐。

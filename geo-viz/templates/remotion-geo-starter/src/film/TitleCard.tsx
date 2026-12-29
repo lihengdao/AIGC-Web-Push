@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, Img, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { FONT, theme, useScale } from "../theme";
-import { useFonts, useJson } from "../lib/assets";
+import { useFonts } from "../lib/assets";
 import { ramp, SourceNote } from "../lib/ui";
 import { T } from "../lib/i18n";
 
@@ -131,10 +131,38 @@ const stars = (n: number, w: number, h: number) => {
   return Array.from({ length: n }, () => ({ x: rnd() * w, y: rnd() * h, r: 0.5 + rnd() * 1.2, o: 0.15 + rnd() * 0.5 }));
 };
 
-const FileCredit: React.FC<{ path: string }> = ({ path }) => {
-  const text = useJson<{ text: string }>(path)?.text ?? "";
-  useFonts([text]);
-  return text ? <div>{text}</div> : null;
+const useCreditTexts = (paths: string[]) => {
+  const key = paths.join("\u0000");
+  const [texts, setTexts] = useState<string[] | null>(null);
+  const [handle] = useState(() => (paths.length ? delayRender("Loading fetch credits") : null));
+  useEffect(() => {
+    if (handle === null) return;
+    let cancelled = false;
+    Promise.all(
+      paths.map(async (path) => {
+        const r = await fetch(staticFile(path));
+        if (!r.ok) throw new Error(`${path}: HTTP ${r.status}. Run "npm run data" first.`);
+        const j = await r.json();
+        return typeof j?.text === "string" ? j.text.trim() : "";
+      }),
+    )
+      .then((items) => {
+        if (cancelled) return;
+        setTexts([...new Set(items.filter(Boolean))]);
+        continueRender(handle);
+      })
+      .catch((e) => cancelRender(e));
+    return () => {
+      cancelled = true;
+    };
+  }, [handle, key]);
+  return texts;
+};
+
+const FileCredits: React.FC<{ paths: string[] }> = ({ paths }) => {
+  const texts = useCreditTexts(paths);
+  useFonts(texts ?? []);
+  return <>{texts?.map((text) => <div key={text}>{text}</div>)}</>;
 };
 
 /**
@@ -172,9 +200,7 @@ const CreditsBlock: React.FC<{
       {credits.lines.map((line, i) => (
         <div key={i}>{line}</div>
       ))}
-      {credits.files.map((f) => (
-        <FileCredit key={f} path={f} />
-      ))}
+      <FileCredits paths={credits.files} />
     </div>
   );
 };

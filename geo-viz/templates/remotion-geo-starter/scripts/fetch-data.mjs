@@ -4,7 +4,7 @@
 //   node scripts/fetch-data.mjs            # all scenes
 //   node scripts/fetch-data.mjs route      # only some sections (see SECTIONS below); "film" fetches what film.json uses
 //   ("blender" needs "flyover" first; flyover, blender, space and layers download hundreds to thousands of tiles, so fetch them only when used.)
-import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -85,12 +85,17 @@ async function restoreFromCache(geoPath) {
       await copyFile(geoPath, shared);
       cacheStores++;
     }
+    if (shared && (await exists(geoPath + ".src")) && !(await exists(shared + ".src"))) {
+      await mkdir(dirname(shared), { recursive: true });
+      await copyFile(geoPath + ".src", shared + ".src");
+    }
     return true;
   }
   const shared = sharedOf(geoPath);
   if (!shared || !(await exists(shared))) return false;
   await mkdir(dirname(geoPath), { recursive: true });
   await copyFile(shared, geoPath);
+  if (await exists(shared + ".src")) await copyFile(shared + ".src", geoPath + ".src");
   cacheHits++;
   return true;
 }
@@ -103,14 +108,16 @@ async function saveCached(geoPath, data) {
   await copyFile(geoPath, shared);
   cacheStores++;
 }
-/** Imagery tiles record their source in a cache sidecar so re-runs and cross-work cache hits keep honest counts. */
+/** Imagery tiles record their source beside the work tile and in the machine cache so copied works and re-runs retain source counts. */
 async function saveSource(geoPath, src) {
+  await writeFile(geoPath + ".src", src);
   const shared = sharedOf(geoPath);
   if (!shared) return;
   await mkdir(dirname(shared), { recursive: true });
   await writeFile(shared + ".src", src);
 }
 async function readSource(geoPath) {
+  try { return (await readFile(geoPath + ".src", "utf8")).trim(); } catch {}
   const shared = sharedOf(geoPath);
   if (!shared) return null;
   try { return (await readFile(shared + ".src", "utf8")).trim(); } catch { return null; }
@@ -160,17 +167,14 @@ async function downloadTiles(label, template, tiles, dir, ext, max = MAX_TILES_P
 const EOX_TEMPLATE = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg";
 
 /**
- * Satellite imagery with a keyless baseline and an optional high-res upgrade: with a tianditu `tk` every
- * tile tries tianditu img_w first (sharper and far more recent over China, CGCS2000 aligns with WGS-84
- * data at tile precision) and falls back to EOX Sentinel-2 2016 per tile. A run of consecutive failures
- * (invalid key, overseas 418 block) trips a breaker and the rest go straight to EOX.
- * Returns `{ active, tianditu, eox }` so the caller can write an honest manifest.
+ * Satellite imagery selection: with a tianditu `tk` every tile without cached tianditu tries img_w first
+ * (sharper and far more recent over China, CGCS2000 aligns with WGS-84 data at tile precision) and falls
+ * back to EOX Sentinel-2 2016 per tile. With a tk, cached tianditu is reused and cached EOX is only a
+ * fallback after the tianditu attempt; without a tk only EOX cache is reused. Cached tiles without a
+ * source marker are fetched again. A run of consecutive failures (invalid key, overseas 418 block) trips
+ * a breaker and the rest go straight to EOX. Returns source counts for the manifest and mixed-source warning.
  */
 async function downloadImagery(label, tiles, dir, max = MAX_TILES_PER_SOURCE) {
-  if (!TDTK) {
-    await downloadTiles(label, EOX_TEMPLATE, tiles, dir, "jpg", max);
-    return { active: false, tianditu: 0, eox: tiles.length };
-  }
   if (tiles.length > max) {
     throw new Error(`${label}: ${tiles.length} tiles exceeds ${max}. Shrink the area/zoom or use a regional PMTiles extract.`);
   }
@@ -179,57 +183,78 @@ async function downloadImagery(label, tiles, dir, max = MAX_TILES_PER_SOURCE) {
     while (i < tiles.length) {
       const t = tiles[i++];
       const out = join(dir, `${t.z}/${t.x}/${t.y}.jpg`);
-      if (await restoreFromCache(out)) {
-        const src = await readSource(out);
-        if (src === "tianditu") td++;
-        else if (src === "eox") eox++;
-      } else {
-        let buf = null;
-        let src = null;
-        if (!breaker) {
-          try {
-            const cand = await get(tiandituUrl(TDTK, t.z, t.x, t.y, (t.x + t.y) % 8), { retries: 1, timeoutMs: 20_000 });
-            if (looksLikeJpeg(cand)) {
-              buf = cand;
-              src = "tianditu";
-              td++;
-              fails = 0;
-            } else fails++;
-          } catch {
-            fails++;
-          }
-          if (fails >= 8) {
-            breaker = true;
-            console.log("  tianditu unreachable or blocked (bad tk / overseas 418) — rest falls back to EOX");
-          }
+      if (!(await exists(out))) await rm(out + ".src", { force: true });
+      const cachedSrc = (await readSource(out)) || "unknown";
+      // Cache follows the selected baseline: with a tk, cached EOX is only a fallback after the tianditu
+      // attempt; without a tk, cached tianditu is not used.
+      const directSrc = TDTK ? "tianditu" : "eox";
+      if (cachedSrc === directSrc && (await restoreFromCache(out))) {
+        if (!(await exists(out + ".src"))) await saveSource(out, cachedSrc);
+        if (cachedSrc === "tianditu") td++;
+        else eox++;
+        done++;
+        continue;
+      }
+      if (!TDTK && cachedSrc === "tianditu") {
+        await rm(out, { force: true });
+        await rm(out + ".src", { force: true });
+      }
+
+      let buf = null;
+      let fetchedSrc = null;
+      let usedCachedEox = false;
+      if (TDTK && !breaker) {
+        try {
+          const cand = await get(tiandituUrl(TDTK, t.z, t.x, t.y, (t.x + t.y) % 8), { retries: 1, timeoutMs: 20_000 });
+          if (looksLikeJpeg(cand)) {
+            buf = cand;
+            fetchedSrc = "tianditu";
+            td++;
+            fails = 0;
+          } else fails++;
+        } catch {
+          fails++;
         }
-        if (!buf) {
-          try {
-            buf = await get(EOX_TEMPLATE.replace("{z}", t.z).replace("{x}", t.x).replace("{y}", t.y));
-            if (buf) {
-              eox++;
-              src = "eox";
-            }
-          } catch {
-            buf = null;
-          }
+        if (fails >= 8) {
+          breaker = true;
+          console.log("  tianditu unreachable or blocked (bad tk / overseas 418) — rest falls back to EOX");
         }
-        if (buf) {
-          await saveCached(out, buf);
-          if (src) await saveSource(out, src);
-        } else missing++;
+      }
+      if (!buf && TDTK && cachedSrc === "eox" && (await restoreFromCache(out))) {
+        usedCachedEox = true;
+        eox++;
+        if (!(await exists(out + ".src"))) await saveSource(out, "eox");
+      } else if (!buf) {
+        try {
+          buf = await get(EOX_TEMPLATE.replace("{z}", t.z).replace("{x}", t.x).replace("{y}", t.y));
+          if (buf) {
+            eox++;
+            fetchedSrc = "eox";
+          }
+        } catch {
+          buf = null;
+        }
+      }
+      if (buf) {
+        await saveCached(out, buf);
+        if (fetchedSrc) await saveSource(out, fetchedSrc);
+      } else if (!usedCachedEox) {
+        missing++;
       }
       done++;
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   console.log(`  ${label}: ${done} tiles (tianditu ${td}, eox ${eox}, empty/absent ${missing})`);
-  return { active: true, tianditu: td, eox };
+  if (td > 0 && eox > 0) {
+    console.log("  WARNING: mixed tianditu/EOX imagery can show patchwork seams; inspect representative stills. If seams are visible, rerun without tiandituTk, lower the maximum imagery zoom, or change the framing.");
+  }
+  return { tianditu: td, eox };
 }
 
 /** Manifest entries matching what downloadImagery actually fetched (mixed sources possible). */
 function recordImagery(part, zoom, stats) {
-  if (!stats.active || stats.eox > 0) {
+  if (stats.eox > 0) {
     record({
       id: `imagery-eox-s2cloudless-2016-${part}`, file: "geo/imagery/tiles/", source: EOX_TEMPLATE,
       versionOrDate: "Sentinel-2 cloudless 2016", license: "CC BY 4.0 (2016 vintage only; 2018+ layers are CC BY-NC-SA)",
@@ -237,14 +262,34 @@ function recordImagery(part, zoom, stats) {
       note: "Fair use of the free endpoint: small, one-off downloads only.",
     });
   }
-  if (stats.active && stats.tianditu > 0) {
+  if (stats.tianditu > 0) {
     record({
       id: `imagery-tianditu-${part}`, file: "geo/imagery/tiles/", source: "https://t{0-7}.tianditu.gov.cn/DataServer?T=img_w",
       versionOrDate: new Date().toISOString().slice(0, 10), license: "天地图服务条款（须署名；商用前核对当前条款）",
       attribution: "影像来源：天地图", crs: "EPSG:3857 tiles (CGCS2000, aligns with WGS-84 at tile precision)", zoom,
-      note: `High-resolution China imagery; ${stats.tianditu} tiles this run, remainder EOX.`,
+      note: stats.eox > 0
+        ? `High-resolution China imagery; ${stats.tianditu} tiles this run, remainder EOX.`
+        : `High-resolution China imagery; ${stats.tianditu} tiles this run.`,
     });
   }
+}
+
+/**
+ * On-screen imagery credit depends on whether a tianditu tk was actually usable, so it cannot live in the
+ * static example attribution. `text` feeds film end credits and is prepended on the map shot.
+ */
+async function writeImageryCredit(part, stats, { terrain = false } = {}) {
+  const sep = ZH ? "：" : ": ";
+  const joiner = ZH ? "；" : "; ";
+  const parts = [];
+  if (stats.tianditu > 0) parts.push(ZH ? "影像来源：天地图" : "Imagery: Tianditu");
+  if (stats.eox > 0) {
+    const label = ZH ? (stats.tianditu ? "部分影像" : "影像") : stats.tianditu ? "Additional imagery" : "Imagery";
+    parts.push(`${label}${sep}Sentinel-2 cloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)`);
+  }
+  if (terrain) parts.push(ZH ? "地形：Mapterhorn" : "Terrain: Mapterhorn");
+  const text = parts.join(joiner);
+  await save(join(GEO, `${part}/credit.json`), { text, tianditu: stats.tianditu, eox: stats.eox });
 }
 
 /**
@@ -682,6 +727,7 @@ if (want("flyover")) {
   await save(join(GEO, "dem/info-flyover.json"), { encoding: "terrarium", tileSize: 512, minzoom: demTop - 4, maxzoom: demTop });
   console.log(`  ground ${Math.round(Math.min(...ground))}–${Math.round(Math.max(...ground))} m, camera ${Math.round(Math.min(...alt))}–${Math.round(Math.max(...alt))} m`);
   recordImagery("flyover", [9, 13], imgStats);
+  await writeImageryCredit("flyover", imgStats);
   record({
     id: "dem-mapterhorn-flyover", file: "geo/dem/tiles/", source: "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
     versionOrDate: new Date().toISOString().slice(0, 10), license: "Per upstream source; see mapterhorn.com/attribution",
@@ -749,6 +795,7 @@ if (want("landmark")) {
   await save(join(GEO, "dem/info-landmark.json"), { encoding: "terrarium", tileSize: 512, minzoom: demTop - 4, maxzoom: demTop });
   console.log(`  target ground ${Math.round(targetGround / exag)} m, camera lifted up to ${Math.round(Math.max(...lift))} m for terrain`);
   recordImagery("landmark", [9, 14 + boost], imgStats);
+  await writeImageryCredit("landmark", imgStats);
   record({
     id: "dem-mapterhorn-landmark", file: "geo/dem/tiles/", source: "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
     versionOrDate: new Date().toISOString().slice(0, 10), license: "Per upstream source; see mapterhorn.com/attribution",
@@ -1293,6 +1340,7 @@ if (want("space")) {
   });
   const imgStats = await downloadImagery("imagery (space)", [...tiles.values()], join(GEO, "imagery/tiles"), 8000);
   recordImagery("space", [0, maxZoom], imgStats);
+  await writeImageryCredit("space", imgStats);
   let outline = null;
   if (sp.outline) {
     const code = String(sp.outline);
@@ -2015,6 +2063,10 @@ if (want("layers")) {
     const imgStats = await downloadImagery("imagery (layers)", tiles, join(GEO, "imagery/tiles"), 2 * MAX_TILES_PER_SOURCE);
     meta.imagery = zoomRange(tiles);
     recordImagery("layers", meta.imagery, imgStats);
+    await writeImageryCredit("layers", imgStats, { terrain: ly.basemap === "terrain" });
+  }
+  if (!(ly.basemap === "imagery" || ly.basemap === "terrain")) {
+    await save(join(GEO, "layers/credit.json"), { text: "" });
   }
   if (ly.basemap === "terrain") {
     const { createDem } = await import("./lib/dem.mjs");

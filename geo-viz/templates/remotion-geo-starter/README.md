@@ -42,11 +42,11 @@ npm install
 #    填 tiandituTk → 中国区域影像走天地图高清瓦片（更锐利、年份新；失败自动回退 EOX，无 Key 则纯 EOX）
 #    也可设环境变量 AMAP_WEB_SERVICE_KEY / TIANDITU_TK；取数按序尝试：环境变量 → 本工程/上级/map-live 的 credentials.json → 机器级 ~/.cache/geo-viz/credentials.json（配一次跨作品跨会话生效）
 # 1. 按提示词重写 film.json（禁止照抄模板示例片单）与用到的 scenes.config 节
-npm run data -- film           # 2. 只下载 film.json 用到的镜头的数据到 public/geo/，写 manifest.json；之后渲染不联网
+npm run data -- film           # 2. 只下载 film.json 用到的镜头的数据到 public/geo/，写 manifest.json；之后渲染不联网。新增/移除 tiandituTk 后必须重跑，瓦片来源与署名才会同步
 npm run still -- Film-Landscape  # 3. 每个镜头中段和每个转场中点各一张到 out/stills/，逐张看
 npm run check -- frames          #    静帧里的地图、影像是否满屏
 npm run render -- Film-Landscape # 4. 导出 out/Film-Landscape.mp4
-npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动/跳帧/停滞构图/色调突跳；有问题时报出镜头、时段和原因
+npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动/跳帧/停滞构图须通过；色调突跳报警后过眼确认；有问题时报出镜头、时段和原因
 # 批量出片时注意磁盘：Remotion/Webpack 临时产物在 /tmp 与 node_modules/.cache，成片后清理作品 build/ 与系统临时目录，避免多集连发撑爆磁盘
 ```
 
@@ -86,7 +86,7 @@ npm run check                    # 5. 计划规则 + 静帧满屏 + 成片抖动
 | `shots[].titles` | `false` 时不显示该镜头的标题（示例数据角标始终保留） |
 | `shots[].transition` | 进入这个镜头的转场，写名字或 `{ "type", "seconds" }`；第一个镜头总是直接开始 |
 | `transition` | 没写转场的镜头用它；默认 `fade` 0.8 秒。转场与前后镜头重叠，最长不超过任一镜头的三分之一 |
-| `credits` | 来源放哪：`"end"`（默认）把各镜头配置节 `attribution` 里的出版方来源去重合并成短行列在片尾卡；`notice` 与 attribution 里的免责说明（示意图、体量示意、示意航线等）仍留在该镜头上；最后一镜必须是卡片。`"shots"` 每个镜头左下保留完整来源行（数据新闻、科普） |
+| `credits` | 来源放哪：`"end"`（默认）把各镜头配置节 `attribution` 里的出版方来源去重合并成短行，并追加取数后才能确定的 `credit` 文件（如实际使用天地图还是 EOX）列在片尾卡；`notice` 与 attribution 里的免责说明（示意图、体量示意、示意航线等）仍留在该镜头上；最后一镜必须是卡片。`"shots"` 每个镜头左下保留完整来源行（数据新闻、科普） |
 | `fadeOut` | 结尾黑场淡出秒数，`0` 不淡出 |
 | `waive` | 免检某条计划规则（见下）：`{ "realism": "用户只要数据图" }`，理由至少 4 个字；只在用户明确要求或题材确实用不上时写 |
 | `audio` | 整片的成品音轨（配乐，或配乐混好旁白），放在 `public/audio/`：`"audio/music.mp3"` 或 `{ "file": "audio/music.mp3", "volume": 0.8 }`。必须覆盖全片（短了渲染前报错），最后 1.5 秒自动淡出；Remotion 成片和 HyperFrames 导出都带上它 |
@@ -303,7 +303,7 @@ npm run render -- BlenderFlyover-Landscape
 
 ## 渲染环境
 
-- 有 GPU：默认 `--gl=angle`。没有可用的 WebGL2 时，脚本自动改用软件渲染 `swangle`；也可以手动设 `REMOTION_GL=swangle`。
+- 有 GPU：默认 `--gl=angle`。没有可用的 WebGL2 时，脚本自动改用软件渲染 `swangle`；也可以手动设 `REMOTION_GL=swangle`。远程无桌面 GPU 机的 Agent / Web UI 环境引导见技能根目录 `design-video.md` §9.3。
 - 浏览器用 Remotion 自己下载的 chrome-headless-shell。若只能指定本机浏览器，指向 chrome-headless-shell；指向完整版 Chrome 时，软件渲染下地图镜头会慢十几倍。
 - 软件渲染下 MapLibre 场景（第 2、3、4a 档）很慢：`TerrainPlate` 首帧约 1 分钟；`CityMassing` 每帧都重绘建筑高度，`TerrainFlyover`、`Landmark`、`SpaceZoom` 每帧都移动相机（`Landmark` 每帧约 10 秒），`ChinaExtrude` 每帧都改柱高，一条 10 秒成片可能要数十分钟。先用 `npm run still` 定稿再全片渲染。SVG 场景（第 1 档）和 `SatelliteCompare` 很快。
 - `still` 和 `render` 同时开多个浏览器：`still` 把各张静帧分给各个浏览器；`render` 把每个视频切成若干段（每段至少 90 帧）分给各个浏览器渲染，最后无损拼接，再用 ffmpeg 混入 `film.json` 的音轨。浏览器个数默认取“核数 / 2”和“可用内存 / 2 GB”中较小的一个，`RENDER_WORKERS=3` 可改；每个浏览器只开一个标签页（同一浏览器的标签页共用一个 GPU 进程，多开不会更快）。
@@ -312,7 +312,7 @@ npm run render -- BlenderFlyover-Landscape
 
 ## 数据与许可
 
-`npm run data` 写入 `public/geo/manifest.json`，逐项记录来源、日期、许可、署名。画面署名取自各配置段的 `attribution` / `notice`，换数据时一起改：单个镜头在左下；成片默认出版方 attribution 进片尾卡，notice 与免责说明留在地图镜头上（`film.json` 的 `credits`）。
+`npm run data` 写入 `public/geo/manifest.json`，逐项记录来源、日期、许可、署名。画面署名 = 各配置段的固定 `attribution` / `notice` + 取数后生成的动态 `credit`：天地图 / EOX 影像来源由取数结果生成，`flyover`、`landmark`、`blender`、`space` 与影像型 `layers` 会自动追加实际来源。换固定数据时一起改 `attribution`：单个镜头在左下；成片默认出版方 attribution 进片尾卡，notice 与免责说明留在地图镜头上（`film.json` 的 `credits`）。
 
 | 数据 | 用于 | 许可 / 注意 |
 | --- | --- | --- |

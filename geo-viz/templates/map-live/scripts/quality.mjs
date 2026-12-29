@@ -6,7 +6,7 @@ export const ALLOWED_SMOOTH = ["cinematic", "soft", "normal", "crisp"];
 
 /**
  * 仅用于「路线 → 关键帧」烘焙（edge 镜间过渡、pathSmooth、lookAhead）。
- * 交片与预览均走时间轴线性 lerp，不再有 damp λ。
+ * 交片与预览均走同一时间轴的线性 lerp。
  */
 export const SMOOTH_PRESETS = {
   cinematic: {
@@ -227,6 +227,9 @@ export function assessQuality(brief, ctx = {}) {
         ? "全景段确认上北下南"
         : "follow 模式确认观众能辨方位",
       `录制视口默认读 clarity ${clarity.width}×${clarity.height}（可用 W/H 覆盖）；QA：baseRender=w、zoomMismatch=0`,
+      ...(skinSeq.some((s) => s.skin === "satellite" || s.skin === "satellite3d")
+        ? ["卫星段按代表帧调色；底片混有矢量/楼块段时 wrap grade 用 applyToSkins 或手工时间段"]
+        : []),
       "map-live-wrap 与底片 ffprobe 对齐后再渲染",
     ],
   };

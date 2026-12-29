@@ -35,7 +35,9 @@
 | Landsat 历史影像（免 Key） | Microsoft Planetary Computer STAC，集合 `landsat-c2-l2`；匿名令牌 `https://planetarycomputer.microsoft.com/api/sas/v1/token/landsat-c2-l2` | 1982 年起，30 米地表反射率；USGS 公有领域，署名“Landsat 影像：USGS”；2003-05-31 后的 Landsat 7 有条带 |
 | 地表覆盖 | ESA WorldCover <https://esa-worldcover.org> | 植被/水体/裸地分层设色 |
 
-**影像选型分工：** 全球/全国/大尺度与无 Key 场景用 EOX 2016 即可；中国国内城市、街道、地标近景与快速推镜优先天地图（需 `tk`，清晰度和年份远好）；山川、峡谷、流域、大坝的三维地形镜头，影像贴 Mapterhorn/Copernicus DEM（坐标系天然对齐无偏移）；同一镜头内两来源按瓦片混取时色调可能有细微差异，属可接受范围。
+**影像选型分工：** 全球/全国/大尺度与无 Key 场景用 EOX 2016 即可；中国国内城市、街道、地标近景与快速推镜优先天地图（需 `tk`，清晰度和年份远好）；山川、峡谷、流域、大坝的三维地形镜头，影像贴 Mapterhorn/Copernicus DEM（坐标系天然对齐无偏移）。同一镜头原则上不混两来源；天地图缺瓦或海外 418 时会回退 EOX，因此取数日志同时出现两来源时必须抽代表帧检查混源接缝，接缝可见时整镜回退 EOX、降低最高 zoom 或改构图，不交付拼布感画面。
+
+`remotion-geo-starter` 取数会按实际瓦片来源写 `public/geo/<镜头>/credit.json` 与 `manifest.json`；画面署名和片尾来源以这些生成文件为准；`scenes.config.json` 只写固定数据归属。
 
 ## 道路、建筑、水系
 

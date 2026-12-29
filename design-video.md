@@ -443,6 +443,20 @@
 16. 混音完成后检查实际输出文件：各轨道确实参与混合，时长与时间线一致，起始位置和偏移正确，没有静音轨道、缺失片段、意外截断或异常峰值。
 17. 渲染失败必须定位并修复根因，不得通过隐藏报错、跳过关键资源或输出不完整文件来伪装成功。
 
+### 9.3 渲染环境与远程 GPU 机
+
+CPU-only Linux 可以完成 Remotion 渲染；`geo-viz` 模板在没有可用 WebGL2 时会自动退回软件 WebGL。GPU 用于缩短 WebGL / 三维镜头的渲染和试色迭代时间。
+
+预计渲染时间会阻塞交付时，先减少高成本镜头、改用 SVG / 固定底板、降低分辨率或缩短时长；仍不足再改用有 GPU 的 Linux 机器。更换渲染机器后用同一代表帧或同一小段成片核对画面一致。
+
+远程 Linux（含无桌面云电脑）不需要安装桌面环境；Remotion 用 headless 浏览器渲染。机器仍需 GPU 驱动和 headless Chromium 可用的 WebGL2。当前 `geo-viz` 的 `BlenderFlyover` 使用 Cycles CPU，GPU 机不会自动加速这一路；只有按实际显卡、驱动和 Blender 版本单独验证并启用 GPU 设备后才可能受益。拿到机器后先渲一张代表静帧或一小段成片验证；无法启用 GPU 时仍可按软件渲染完成，或按上一段简化方案。
+
+只需要在远端执行命令行渲染时，不必安装 AI。需要 AI 在远端创作、修改或验收时，按机器现状选一种：
+
+- **已有可用 AI Agent：** 优先把本技能装进现有 Agent 并直接使用；支持 skills CLI 时执行 `npx skills add lihengdao/AIGC-Web-Push -g -y`；否则按该 Agent 的技能安装方式。只有现有 Agent 不适合远程操作时才改装 CodeBuddy。多个 AI CLI 共存不冲突，但同一任务只用一个主 Agent，避免上下文割裂。
+- **没有可用 AI Agent：** 安装当前 LTS 版 Node.js，再按官方文档安装 CodeBuddy Code 并用 `codebuddy --version` 验证；npm 方式示例：`npm install -g @tencent-ai/codebuddy-code`。安装文档：https://www.codebuddy.cn/docs/cli/installation。然后把本技能装进 CodeBuddy：`npx skills add lihengdao/AIGC-Web-Push -g -a codebuddy -y`；GitHub 拉取失败时按 https://skillhub.cn/install/skillhub.md 安装 SkillHub CLI，再执行 `skillhub install @user_6deb3b08/aigc-web-push --dir ~/.codebuddy/skills/`。
+- **使用 CodeBuddy 且机器无桌面：** 启动标准模式 Web UI：`codebuddy --serve --agent cli --port 7890`。优先用 SSH 端口转发：`ssh -L 7890:127.0.0.1:7890 <用户>@<机器>`，再在本地浏览器打开 `http://127.0.0.1:7890`，按启动输出里的密码或带密码链接登录。确需局域网 / 公网直连时才加 `--host 0.0.0.0`，并保持默认密码认证、配置防火墙或安全组；不要在非隔离网络使用 `--auth none`。Web UI 文档：https://www.codebuddy.cn/docs/cli/web-ui
+
 ## 十、标准制作流程
 
 每个视频按以下顺序完成，前后依赖不得颠倒：

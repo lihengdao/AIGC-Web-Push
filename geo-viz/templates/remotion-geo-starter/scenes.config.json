@@ -334,7 +334,7 @@
         ]
       }
     ],
-    "attribution": "影像：Sentinel-2 cloudless by EOX IT Services GmbH（含 2016 年 Copernicus Sentinel 数据，CC BY 4.0）；地形：Mapterhorn"
+    "attribution": "地形：Mapterhorn"
   },
   "landmark": {
     "title": "三峡大坝",
@@ -360,7 +360,7 @@
         ]
       }
     ],
-    "attribution": "影像：Sentinel-2 cloudless by EOX IT Services GmbH（含 2016 年 Copernicus Sentinel 数据，CC BY 4.0）；地形：Mapterhorn",
+    "attribution": "地形：Mapterhorn",
     "crs": "gcj02"
   },
   "blender": {
@@ -584,7 +584,7 @@
         "minZoom": 12.4
       }
     ],
-    "attribution": "影像：NASA Blue Marble；Sentinel-2 cloudless 2016，EOX IT Services GmbH（含修改的 Copernicus Sentinel 数据）；边界：阿里云 DataV.GeoAtlas",
+    "attribution": "影像：NASA Blue Marble；边界：阿里云 DataV.GeoAtlas",
     "notice": "示意图，非标准地图",
     "crs": "gcj02"
   },
@@ -1135,6 +1135,6 @@
       }
     ],
     "notice": "示意图，非标准地图",
-    "attribution": "线路与日期：© OpenStreetMap contributors（ODbL）；影像：Sentinel-2 cloudless by EOX（CC BY 4.0）；边界：阿里云 DataV.GeoAtlas"
+    "attribution": "线路与日期：© OpenStreetMap contributors（ODbL）；边界：阿里云 DataV.GeoAtlas"
   }
 }

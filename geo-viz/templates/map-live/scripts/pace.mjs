@@ -191,6 +191,12 @@ export function validateBrief(brief, distanceKm) {
   if (brief.traffic != null && typeof brief.traffic !== "boolean") {
     errors.push('traffic 须为 boolean（是否叠加路况层）');
   }
+  if (brief.roadNet != null && typeof brief.roadNet !== "boolean") {
+    errors.push('roadNet 须为 boolean（卫星图上是否叠加高德路网注记）');
+  }
+  if (brief.poi != null && typeof brief.poi !== "boolean") {
+    errors.push('poi 须为 boolean（矢量底图上是否显示 POI）');
+  }
   const stops = normalizeStops(brief.stops);
   if (Array.isArray(brief.stops) && brief.stops.length && !stops.length) {
     warnings.push("stops 未能解析出有效标注，已忽略");

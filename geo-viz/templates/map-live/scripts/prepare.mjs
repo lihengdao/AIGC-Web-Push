@@ -280,6 +280,8 @@ const runtime = {
   to: brief.to || null,
   travelMode,
   traffic: !!brief.traffic,
+  roadNet: !!brief.roadNet,
+  poi: !!brief.poi,
   stops: preparedStops.length ? preparedStops : stops.filter((s) => s.lngLat),
   pace,
   secPerKm,
@@ -296,7 +298,7 @@ const runtime = {
   headingMode: resolveHeadingMode(brief),
   // mapMode → 开场默认皮肤（不永久锁；之后跟 timeline/shots.skin）；与 skin 同枚举
   mapMode: brief.mapMode || null,
-  // pathSmooth / lookAhead：仅路线→时间轴烘焙用；交片插值不走 damp
+  // pathSmooth / lookAhead：仅路线→时间轴烘焙用；交片按时间轴逐帧线性插值
   smooth: {
     name: smooth.name,
     edge: smooth.edge,

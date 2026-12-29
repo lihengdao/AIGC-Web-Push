@@ -3,7 +3,7 @@
    * map-live · 交片相机 = 关键帧时间轴（线性 lerp + 原生 setZoomAndCenter）
    * - brief.timeline：直接用关键帧
    * - brief.from/to（路线）：路径就绪后烘焙成 timeline
-   * 预览与交片同一时间轴 / applyAt；交片经 __renderAt(+settle)；无 damp 运镜双轨
+   * 预览与交片同一时间轴 / applyAt；交片经 __renderAt(+settle)
    */
   const cfg = window.__MAP_LIVE__;
   const sub = document.getElementById("sub");
@@ -329,7 +329,7 @@
       ensureLayers();
       try {
         if (meta.satellite) {
-          map.setLayers([layers.satellite, layers.roadNet]);
+          map.setLayers(cfg.roadNet ? [layers.satellite, layers.roadNet] : [layers.satellite]);
         } else if (cfg.mapStyle) {
           map.setLayers([layers.default]);
           map.setMapStyle(cfg.mapStyle);
@@ -340,7 +340,7 @@
         trafficOn = false;
       } catch (_) {}
       try {
-        map.setFeatures(["bg", "road", "building", "point"]);
+        map.setFeatures(cfg.poi ? ["bg", "road", "building", "point"] : ["bg", "road", "building"]);
       } catch (_) {}
       setBuildingsVisible(!!(use3D && meta.buildings));
       setTrafficVisible(trafficWanted);

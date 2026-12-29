@@ -2,7 +2,7 @@
 name: aigc-web-push · AI内容生成与全网推送
 slug: aigc-web-push
 displayName: aigc-web-push · AI内容生成与全网推送
-version: 3.9.1
+version: 3.9.3
 summary: AI 生成文章/图文/视频，并推送到微信公众号或云电脑全网发布
 license: MIT
 description: 支持通过 AI 生成文章、图文卡片与视频，并推送到微信公众号（无需泄露公众号 Secret，无需配置 IP 白名单）或经由云电脑推送至全球任意站点；兼容其它技能产出的文章、图片与视频。
@@ -10,7 +10,7 @@ description: 支持通过 AI 生成文章、图文卡片与视频，并推送到
 
 # aigc-web-push · AI内容生成与全网推送
 
-**版本 3.9.1**
+**版本 3.9.3**
 
 ## 文件路径与作用
 
@@ -21,7 +21,7 @@ description: 支持通过 AI 生成文章、图文卡片与视频，并推送到
 | **design-video.md** | 同上 | 视频成片完整规范（策划、分镜、视觉、音频、Remotion 工程与验收） |
 | **geo-viz/** | 同上 | 地理主叙事时加载；按提示词智能选路径与镜头。概念示意、顺带地名、普通 KPI → 不加载 |
 | **shotkit/** | 同上 | 通用镜头积木库（8 个可选 Remotion 组件 + README）：弹性入场、数字滚动、图表生长、对比分屏、聚光放大、时间轴、Ken Burns、字幕条；拷入作品工程即用，非固定片单 |
-| **scripts/qa-video.mjs** | 同上 | 成片机器质检：抖动/重复帧/停滞构图/色调突跳 + 抽帧拼图（验收必跑） |
+| **scripts/qa-video.mjs** | 同上 | 成片机器质检：抖动/重复帧/停滞构图须通过；色调突跳报警后过眼确认 + 抽帧拼图（验收必跑） |
 | **Humanizer-zh.md** / **Humanizer.md** | 同上 | 去 AI 味（中 / 英） |
 | **config.json** | 同上 | 配置向导生成后的真实配置 |
 | **config.example.json** | 同上 | 字段说明 + 示例 |
@@ -197,7 +197,7 @@ https://github.com/lihengdao/AIGC-Web-Push/issues/new
 4. **镜头叙事（分镜与成片均须满足）** — 遵守 `design-video.md` §3.1 与 §6.5：核心信息点呈现「对象 → 可见变化 → 结果」；主段以连续状态变化推动观看，开场数秒内有可感知运动；按内容选型（界面 / 过程 / 结构 / 数据 / 地理 / 空间 / 情绪），不强制三维或预设配色；一镜一主表达，段落有承接；不以信息卡、要点列表轮播或节点流程图为主段；旁白、字幕与画面文字无制作元话术。
    - **视觉与镜头秩序：** 开工前定好全片统一的视觉基准；构图主次分明、疏密得当、主体饱满且小屏清晰易读（竖屏工程约束见 `design-video.md` §3.4）；单节拍单主角（说完让位），同一种强动效全片只当一次主角；按表达需要从 `design-video.md` §3.1 / §4.2 选型（地理主叙事叠加 `geo-viz/`）。常用基础动效可直接拷 `shotkit/` 组件组合（可选积木，非固定片单；强表达可自由二改或自创）。
 
-5. **工程与规范（写代码前）** — 安装 Remotion 官方 Skills（有 `@remotion/cli`：`npx remotion skills add`；否则 `npx skills add remotion-dev/skills`），加载 `remotion-best-practices`（场景 `remotion-markup`，API `remotion-docs` 或官网），完整执行 `design-video.md`。无法安装则告知用户并查阅官方文档，禁止凭记忆硬写。
+5. **工程与规范（写代码前）** — 安装 Remotion 官方 Skills（有 `@remotion/cli`：`npx remotion skills add`；否则 `npx skills add remotion-dev/skills`），加载 `remotion-best-practices`（场景 `remotion-markup`，API `remotion-docs` 或官网），完整执行 `design-video.md`。无法安装则告知用户并查阅官方文档，禁止凭记忆硬写。CPU-only 机器可成片但 WebGL / 三维镜头慢；渲染时间阻塞交付时按 `design-video.md` §9.3 评估远程 GPU 机与远端 AI 操作方式。
 
 6. **地理镜头** — 提示词主叙事是真实地点/线网/地形/地球/区位/地理数据等时启用；经济转型、产业园区、交通枢纽、流域分布、文旅路线等空间题材默认命中；顺带地名、概念示意、普通 KPI 则跳过。
    - **地图 Key 同步：** 用户的高德/天地图 Key 集中存放在本技能 `config.json` 的 `geoKeys` 节或机器级 `~/.cache/geo-viz/credentials.json`；新建地理作品时把两处已有的 Key 写进作品 `credentials.json`（作品级优先），用户改配新 Key 时同步更新机器级存储，后续作品自动生效。启用后完整读 `geo-viz/SKILL.md`：**先按提示词判定路径与镜头**（点名照做；未点名智能选；无 Key 默认本地，勿推销在线），再落工程到 `out/<主题>.mp4` 并过 checklist。
@@ -206,7 +206,7 @@ https://github.com/lihengdao/AIGC-Web-Push/issues/new
 
 8. **发布收口** — 唯一成片：`out/<主题>.mp4`；`push.js`（标题 + 描述，面向读者）。剪映工程、工作台、本地 preview 不替代本通道。
    - **封面（硬门槛）：** 作品目录或 `out/` 必须有独立封面：`cover.png`（可用 AI 图，仅作封面）或 `cover.html`，按主题单独设计，禁止用正片截帧凑数；推送时无封面默认拦截，确要绕过须显式 `--no-cover`。
-   - **技术验收：** 可播放、音画同步、无黑屏或缺资源；有旁白则字幕对齐且速率为 1.0；机器质检通过（`node <本技能目录>/scripts/qa-video.mjs out/<主题>.mp4 --contact-sheet=out/sheet.png`：抖动、重复帧、停滞构图、色调突跳，见 `design-video.md` §11.2），并逐格阅读抽帧拼图过眼核验。
+   - **技术验收：** 可播放、音画同步、无黑屏或缺资源；有旁白则字幕对齐且速率为 1.0；机器质检通过（`node <本技能目录>/scripts/qa-video.mjs out/<主题>.mp4 --contact-sheet=out/sheet.png`：抖动、重复帧、停滞构图必须通过；色调突跳为报警级，报警后须过眼确认，割裂须返修，见 `design-video.md` §11.2），并逐格阅读抽帧拼图过眼核验。
    - **视觉与正文验收：** 对照第 2–4、7–8 条与 `design-video.md` §3.1 / §3.2 / §6.5 / §7 / §11；用时间码标出若干「对象—变化—结果」镜头；确认开合、开场运动、换方案、配乐接入与 §7.5 可感知、动作点音效；旁白、字幕、画面文字无 §6.5 元话术。技术通过不表示画面或声音合格；主段若为信息卡、方块连线、无变化讲解、缺乏可见动态、含元话术，或无静音例外却无配乐 / 配乐不可感知 / 有动作点却无同步音效，须返修重渲。
    - **地理镜头：** 若启用第 6 条，须同时通过 `geo-viz/references/checklist.md`。
 

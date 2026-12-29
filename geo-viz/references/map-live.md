@@ -4,7 +4,7 @@
 
 ## 高德在线推镜（原生 canvas / 关键帧时间轴，锁定）
 
-**相机唯一模型 = 关键帧时间轴。** 每帧 `camAt(t)` 线性 lerp → 原生 `setZoomAndCenter`（经 `applyAt`）。预览与交片共用同一时间轴；交片另经 `__renderAt` 做瓦片 settle 再截帧（无 damp 运镜双轨）。
+**相机唯一模型 = 关键帧时间轴。** 每帧 `camAt(t)` 线性 lerp → 原生 `setZoomAndCenter`（经 `applyAt`）。预览与交片共用同一时间轴；交片另经 `__renderAt` 做瓦片 settle 再截帧。
 
 | brief 写法 | 作用 |
 | --- | --- |
@@ -69,8 +69,8 @@
 | `shots[].skin` | 含义 |
 | --- | --- |
 | `plane` | 矢量路网平面 |
-| `satellite` | 卫星 + 路网（俯视） |
-| `satellite3d` | 卫星 + 俯仰 |
+| `satellite` | 卫星影像（俯视；默认无路网注记） |
+| `satellite3d` | 卫星影像 + 俯仰（默认无路网注记） |
 | `building3d` | 路网 + 楼块 2.5D |
 | `street` | **街景感 2.5D**（更近更高俯仰 + Buildings 楼块层） |
 
@@ -154,9 +154,13 @@ map-live-wrap → out/<主题>.mp4
 | `headingMode` | 地图朝向：`north` 始终上北下南左西右东；`follow` 全程沿路线转向；`auto`（默认）全景/拉开北朝上，仅 `street3d` 贴地段沿路线转 |
 | `travelMode` | 路径：`driving`（默认）/ `walking` / `riding` |
 | `traffic` | `true` 时叠加实时路况层 |
+| `roadNet` | `true` 时卫星图叠加高德路网注记；默认关闭，避免导航录屏味 |
+| `poi` | `true` 时矢量底图显示 POI；默认关闭 |
 | `stops` | 途经标注：`[{ "name": "小吃店", "address": "…" }]` 或带 `lngLat` |
 
 说明：卫星底图不受 `theme` 矢量配色影响；矢量平面 / 楼块段会跟主题色。讲解、区位类片子优先 `headingMode: "north"`，避免观众迷失方位。
+
+高德卫星在不少区域会显绿，`theme` / `mapStyle` 对它无效。卫星段交付时用 `map-live-wrap` 的 `grade`（或同等成片层）统一调色，方向与验收见 `cartography.md` §6。底片混有矢量 / 楼块段时，用 `applyToSkins` 跟随录制侧车的皮肤时间轴（或手工 `startSec` / `endSec`）只校正卫星段；矢量 / 楼块段使用各自适配的调色参数。底片内的路线 / 钉点会随底片一起被调色，以其仍清晰可辨为强度上限，wrap 阶段新加字幕 / 标记必须在调色层之上。调色在 wrap 成片层完成；地图页面不做覆盖式调色。无 Web 端 Key + 安全密钥时走本地渲染；调色流程不依赖高德 Key。
 
 ## 高德 JS API 接驳对照（不是全部都接）
 
@@ -167,7 +171,7 @@ map-live-wrap → out/<主题>.mp4
 | Map 3D / pitch / rotation | ✓ | 沿路线镜头 |
 | mapStyle 主题色 | ✓ | `theme` / `mapStyle` |
 | TileLayer 矢量 | ✓ | `plane` |
-| Satellite + RoadNet | ✓ | `satellite` / `satellite3d` |
+| Satellite（可选 RoadNet） | ✓ | `satellite` / `satellite3d`；`roadNet: true` 才叠路网注记 |
 | Buildings 楼块 | ✓ | `building3d` / `street` |
 | Traffic 路况 | ✓ | `traffic: true` 或页面「路况」 |
 | Polyline + Marker | ✓ | 路线、起终点、移动点、`stops` |
@@ -186,7 +190,7 @@ map-live-wrap → out/<主题>.mp4
 | InfoWindow / 右键菜单 | ✗ 不接 | 交互 |
 | Weather | ✗ 不接 | 可旁白说，不必上图 |
 | 全景 StreetView | ✗ 无此 API | 见上文厂商对比 |
-| MoveAlong 轨迹动画 | ✗ 不接 | 交片用关键帧时间轴 + `__renderAt`，不靠墙钟 rAF / damp |
+| MoveAlong 轨迹动画 | ✗ 不接 | 交片用关键帧时间轴 + `__renderAt` 逐帧确定性渲染 |
 
 原则：**能写进 brief、自动漫游、干净出片的才接**；点选、搜索框、控件条一律不接。
 
@@ -214,7 +218,8 @@ map-live-wrap → out/<主题>.mp4
 
 ## 包装
 
-`wrap.json`：`video`、`videoDurationSec`、旁白/配乐路径、`captions`、`markers`、可选片头片尾。  
+`wrap.json`：`video`、`videoDurationSec`、旁白/配乐路径、`captions`、`markers`、可选片头片尾与 `grade`。
+
 `npm run check` → `npm run render` → 拷贝到 `out/<主题>.mp4`。字幕与标记相对底片时间轴。
 
 ## 验收

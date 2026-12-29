@@ -56,7 +56,7 @@ export const Title: React.FC<{
   );
 };
 
-/** The source line: the non-empty parts joined with "；". */
+/** The source line: non-empty parts joined with the locale separator. */
 export const sourceLine = (...parts: (string | number | null | undefined | false)[]) => parts.filter((p) => typeof p === "string" && p).join(T.sep);
 
 export const SourceNote: React.FC<{ text: string; s: { note: number; margin: number }; opacity?: number }> = ({

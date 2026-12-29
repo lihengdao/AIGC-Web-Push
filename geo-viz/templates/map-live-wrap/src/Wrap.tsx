@@ -10,7 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import type { WrapConfig } from "./wrapTypes";
+import type { Grade, WrapConfig } from "./wrapTypes";
 
 const cardStyle: React.CSSProperties = {
   justifyContent: "center",
@@ -134,11 +134,62 @@ function mediaExt(p: string, fallback: string): string {
   return m ? m[0].toLowerCase() : fallback;
 }
 
+function skinAt(timeline: WrapConfig["skinTimeline"], tSec: number): string | undefined {
+  if (!timeline?.length) return undefined;
+  if (tSec <= timeline[0].t) return timeline[0].skin;
+  const last = timeline[timeline.length - 1];
+  if (tSec >= last.t) return last.skin;
+  let i = 0;
+  while (i < timeline.length - 1 && timeline[i + 1].t <= tSec) i++;
+  const a = timeline[i];
+  const b = timeline[Math.min(i + 1, timeline.length - 1)];
+  const span = Math.max(1e-6, b.t - a.t);
+  const u = Math.max(0, Math.min(1, (tSec - a.t) / span));
+  return (u < 0.5 ? a.skin : b.skin || a.skin) || undefined;
+}
+
+function gradeAt(config: WrapConfig, tSec: number): Grade | undefined {
+  const grade = config.grade;
+  if (!grade) return undefined;
+  if (Array.isArray(grade)) {
+    return grade.find((g) => tSec >= g.startSec && tSec < g.endSec);
+  }
+  if (grade.applyToSkins?.length) {
+    const skin = skinAt(config.skinTimeline, tSec);
+    return skin && (grade.applyToSkins as string[]).includes(skin) ? grade : undefined;
+  }
+  return grade;
+}
+
+function gradeFilter(grade?: Grade): string | undefined {
+  if (!grade) return undefined;
+  const parts: string[] = [];
+  if (grade.saturate != null) parts.push(`saturate(${grade.saturate})`);
+  if (grade.brightness != null) parts.push(`brightness(${grade.brightness})`);
+  if (grade.contrast != null) parts.push(`contrast(${grade.contrast})`);
+  if (grade.hueRotateDeg != null) parts.push(`hue-rotate(${grade.hueRotateDeg}deg)`);
+  return parts.length ? parts.join(" ") : undefined;
+}
+
 const MapSegment: React.FC<{ config: WrapConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const grade = gradeAt(config, frame / fps);
+  const tint = grade?.tintColor && grade?.tintOpacity != null && grade.tintOpacity > 0;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <OffthreadVideo src={staticFile("map-live.mp4")} />
+      <AbsoluteFill style={{ filter: gradeFilter(grade) }}>
+        <OffthreadVideo src={staticFile("map-live.mp4")} style={{ width: "100%", height: "100%" }} />
+      </AbsoluteFill>
+      {tint ? (
+        <AbsoluteFill
+          style={{
+            background: grade?.tintColor,
+            opacity: grade?.tintOpacity,
+            mixBlendMode: grade?.tintBlendMode ?? "normal",
+          }}
+        />
+      ) : null}
       <CaptionsLayer captions={config.captions || []} fps={fps} />
       <MarkersLayer markers={config.markers || []} fps={fps} />
       {config.narration ? (

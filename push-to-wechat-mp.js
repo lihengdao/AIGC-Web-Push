@@ -395,9 +395,11 @@ async function main() {
 
     const base = path.basename(htmlPath, path.extname(htmlPath));
     const htmlDir = path.dirname(htmlPath);
-    const coverPngPath = path.join(htmlDir, 'cover.png');
+    const coverPngPath = [htmlDir, path.join(htmlDir, 'out'), path.dirname(htmlDir)]
+      .map((dir) => path.join(dir, 'cover.png'))
+      .find((p) => fs.existsSync(p) && fs.statSync(p).isFile()) || '';
     const thumbImagePath = path.join(htmlDir, base + '_cover.html');
-    if (fs.existsSync(coverPngPath) && fs.statSync(coverPngPath).isFile()) {
+    if (coverPngPath) {
       // cover.png 优先：上传后包一层 900×383 HTML，与后端 html2image 链路对齐
       const coverUrl = await uploadLocalFile(apiBase, cfg.openId, skillKey, coverPngPath);
       thumbImageContent = coverHtmlFromImageUrl(coverUrl);

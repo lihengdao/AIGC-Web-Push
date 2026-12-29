@@ -81,7 +81,7 @@ console.log(fs.existsSync(outDir) ? "out/: 已有" : "out/: 缺失");
 
 console.log("--- hard limits ---");
 console.log("- 交片：关键帧时间轴 + forceWebGL + setZoomAndCenter + __renderAt 逐帧截图");
-console.log("- 预览与交片同一时间轴（无 damp 双轨）；路线只是 timeline 生成器之一");
+console.log("- 预览与交片同一时间轴；路线只是 timeline 生成器之一");
 console.log("- QA：baseRender=w、zoomEnable=true、zoomMismatch=0");
 console.log("- 楼块三维需硬件加速；无加速常掉平面（仍可出片）");
 console.log("- 高德 JS API 无开发者全景街景");
